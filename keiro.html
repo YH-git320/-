@@ -1566,17 +1566,8 @@ async function saveLoc(ci, locId){
     render();
   } catch(e){ status('保存エラー：' + e.message, false); }
 }
-async function delLoc(ci, locId){
-  if (!confirm('この乗車場所を削除します。よろしいですか？（すでに組んだ経路の文字はそのまま残ります）')) return;
-  try {
-    const res = await fetch(`${REST_URL}/course_locations?id=eq.${locId}`, { method:'DELETE', headers: getH() });
-    if (!res.ok){ const t = await res.text(); status('削除に失敗：' + t.slice(0,120), false); return; }
-    await loadCourseLocations();
-    model.courses[ci]._editLocs = true;
-    status('削除しました', true);
-    render();
-  } catch(e){ status('削除エラー：' + e.message, false); }
-}
+/* 🔴 2026-12-05：delLoc（運行時程マスタのバス停をこの画面から完全に消す関数）を取り除いた。どのボタンからも呼ばれておらず、
+   バス停は運行時程マスタで版として管理するため。データを消す口を残さない */
 
 async function onStaffChange(){
   const id = document.getElementById('staffSelect').value;
@@ -1591,7 +1582,9 @@ async function onStaffChange(){
         別の人が同じ添乗員の別コースを直していると、それを巻き添えで古い内容に戻していた。
      ⚠️ _base   … 触ったかどうかを見る（送るのは触ったコースだけにする）
         _loaded … 別の人が変えていないかを見る（保存の直前にDBと突き合わせる） */
-  model.courses = rows.map(r => {
+  /* 🔴 2026-12-05：「使わない」にしたコース（active=false）は、経路を残したまま別に持つ */
+  model.inactive = rows.filter(r => r.active === false);
+  model.courses = rows.filter(r => r.active !== false).map(r => {
     const c = { id: r.id, course_id: r.course_id, active: r.active, routes: normRoutes(r.routes), _slot: { leg:'登校', dir:'出勤' } };
     c._loaded = JSON.stringify(c.routes);
     c._base   = JSON.stringify(mkRow(c).routes);
@@ -1611,8 +1604,20 @@ function render(){
   COURSES.filter(c => !used.has(String(c.id))).forEach(c => {
     const o = document.createElement('option'); o.value = c.id; o.textContent = `${c.school_name} ／ ${c.course_name}`; csel.appendChild(o);
   });
-  if (!model.courses.length){ area.innerHTML = '<p class="muted">担当コースがありません。下の「担当コースを追加」から登録してください。</p>'; return; }
-  area.innerHTML = model.courses.map((c, ci) => courseCardHtml(c, ci)).join('');
+  const _inact = inactiveHtml();
+  if (!model.courses.length){ area.innerHTML = '<p class="muted">担当コースがありません。下の「担当コースを追加」から登録してください。</p>' + _inact; return; }
+  area.innerHTML = model.courses.map((c, ci) => courseCardHtml(c, ci)).join('') + _inact;
+}
+/* 🔴 2026-12-05：使わなくなったコースの経路（データは残っている）。「戻す」で元に戻せる */
+function inactiveHtml(){
+  const list = model.inactive || [];
+  if (!list.length) return '';
+  return '<div style="margin:10px 0;padding:10px 12px;border:1px dashed #c9d6cd;border-radius:8px;background:#fafcfb;">'
+    + '<div class="muted" style="font-size:12.5px;margin-bottom:4px;">使わなくなったコース（経路は残っています）</div>'
+    + list.map(r => `<div style="display:flex;align-items:center;gap:8px;font-size:13px;padding:2px 0;">`
+      + `<span>${escHtml(courseLabel(r.course_id))}</span>`
+      + `<button class="link" onclick="restoreCourse(${r.id})">戻す</button></div>`).join('')
+    + '</div>';
 }
 
 function courseCardHtml(c, ci){
@@ -1678,7 +1683,10 @@ function courseCardHtml(c, ci){
   return `<div class="courseCard">
     <div class="courseHead">
       <div class="courseTitle">${escHtml(courseLabel(c.course_id))}</div>
-      <button class="link" onclick="delCourse(${ci})">コース削除</button>
+      <span>
+        <button class="link" onclick="disuseCourse(${ci})">使わない（経路は残す）</button>
+        <button class="link" onclick="delCourse(${ci})" style="color:#b5453a;margin-left:6px;">削除（入力の誤りのときだけ）</button>
+      </span>
     </div>
     <div class="tabs">${tabs.join('')}</div>
     ${copyBarHtml(ci, slot)}
@@ -1815,12 +1823,42 @@ function delSeg(ci, leg, dir, si){ model.courses[ci].routes[leg][dir]['区間'].
 function addCourse(){
   const cid = Number(document.getElementById('courseSelect').value);
   if (!cid) return;
+  /* 🔴 2026-12-05：以前「使わない」にした経路が残っていれば、新しく作らずに戻す
+     ⚠️ 新しく作ると、同じ添乗員・同じコースの行（使わない状態）に上書き保存され、画面に出なくなる */
+  const _old = (model.inactive || []).find(r => Number(r.course_id) === cid);
+  if (_old){
+    if (confirm(`このコースは、以前の経路が残っています（使わない状態）。\n\n元の経路を戻しますか？`)) restoreCourse(_old.id);
+    else status('追加をやめました。以前の経路を使わない場合は、戻してから直してください。', false);
+    return;
+  }
   model.courses.push({ course_id: cid, active: true, routes: emptyRoutes(), _slot: { leg:'登校', dir:'出勤' } });
   render();
 }
+/* 🔴 2026-12-05：使わなくなったときは「使わない」（データは残す）。削除は入力の誤りのときだけ */
+function _keiroDirty(){ return model.courses.some(c => !c.id || JSON.stringify(mkRow(c).routes) !== c._base); }
+async function disuseCourse(ci){
+  const c = model.courses[ci];
+  const nm = courseLabel(c.course_id);
+  if (!c.id){ model.courses.splice(ci, 1); render(); status('まだ保存していないコースなので、取り除きました', true); return; }
+  if (!confirm(`「${nm}」の経路を使わない状態にしますか？\n\n経路のデータは残ります。あとで「戻す」で元に戻せます。`)) return;
+  if (!confirm(`【2回目の確認】\n本当に「${nm}」を使わない状態にしますか？\n\n誤って押した場合は「キャンセル」を押してください。`)) return;
+  const res = await fetch(`${REST_URL}/commute_routes?id=eq.${c.id}`, { method:'PATCH', headers: getH(), body: JSON.stringify({ active: false }) });
+  if (!res.ok){ status('変えられませんでした：' + (await res.text()).slice(0,120), false); return; }
+  model.courses.splice(ci, 1);
+  (model.inactive = model.inactive || []).push({ id: c.id, course_id: c.course_id, active: false });
+  render(); status(`「${nm}」を使わない状態にしました（経路は残っています）`, true);
+}
+async function restoreCourse(id){
+  if (_keiroDirty() && !confirm('保存していない変更があります。戻すと画面を読み直すため、その変更は消えます。\n\nよろしいですか？')) return;
+  const res = await fetch(`${REST_URL}/commute_routes?id=eq.${id}`, { method:'PATCH', headers: getH(), body: JSON.stringify({ active: true }) });
+  if (!res.ok){ status('戻せませんでした：' + (await res.text()).slice(0,120), false); return; }
+  await onStaffChange(); status('経路を元に戻しました', true);
+}
 async function delCourse(ci){
   const c = model.courses[ci];
-  if (!confirm('このコースの経路を削除します。よろしいですか？')) return;
+  if (!c.id){ model.courses.splice(ci, 1); render(); status('まだ保存していないコースなので、取り除きました', true); return; }
+  if (!confirm('このコースの経路を削除します。データは完全に消えます。\n\n⚠️ 削除は「入力の誤り」（別のコースに登録した等）のときだけです。\n使わなくなったときは「キャンセル」を押して、「使わない（経路は残す）」を使ってください。\n\n入力の誤りなので削除しますか？')) return;
+  if (!confirm('【2回目の確認】\n本当にこのコースの経路を削除しますか？\n\n誤って押した場合は「キャンセル」を押してください。')) return;
   if (c.id){
     const res = await fetch(`${REST_URL}/commute_routes?id=eq.${c.id}`, { method:'DELETE', headers: getH() });
     if (!res.ok){ status('削除に失敗しました', false); return; }

@@ -1079,6 +1079,13 @@ async function addParking(){
   await loadAll(); status('駐輪場を追加しました。続けて料金を入れてください。', true);
 }
 async function toggleParking(id, toActive){
+  /* 🔴 2026-12-05：「使わない」にするときは確認を2回（1回のクリックで切り替わっていた）。データは残る */
+  if(!toActive){
+    const _p = (typeof PARKINGS !== 'undefined' && Array.isArray(PARKINGS)) ? PARKINGS.find(x => x.id === id) : null;
+    const _nm = _p ? _p.name : 'この駐輪場';
+    if(!confirm(`「${_nm}」を使わない状態にしますか？\n\n（データは残ります。あとで「使う」に戻せます）`)) return;
+    if(!confirm(`【2回目の確認】\n本当に「${_nm}」を使わない状態にしますか？\n\n誤って押した場合は「キャンセル」を押してください。`)) return;
+  }
   const r = await fetch(`${REST_URL}/bicycle_parkings?id=eq.${id}`, { method:'PATCH', headers:getH(),
     body: JSON.stringify({ active: toActive }) });
   if(!r.ok){ status('変えられませんでした：' + escHtml(permMsg((await r.text()).slice(0,150))), false); return; }

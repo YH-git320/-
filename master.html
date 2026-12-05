@@ -1927,6 +1927,8 @@ async function deleteEmployee(id, name) {
     ? `\n\n⚠️ この方は退職日（${_e.retirement_date || ''}）が過ぎています。\n在籍の印を外すと、画面の表示と実際の記録がそろいます。`
     : '';
   if (!confirm(`「${name}」さんを無効化します。よろしいですか？\n（データは削除されず、無効として保管されます。「退職者」表示で確認・復帰できます）${_mm}`)) return;
+  /* 🔴 2026-12-05：誤操作防止のため2回確認 */
+  if (!confirm(`【2回目の確認】\n本当に「${name}」さんを無効（退職）にしますか？\n\n誤って押した場合は「キャンセル」を押してください。`)) return;
   const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/deactivate_staff`, {
     method: 'POST', headers: getH(), body: JSON.stringify({ p_id: id })
   });
@@ -2826,6 +2828,12 @@ function closeRetireModal() {
 async function saveRetire() {
   if (!retireTargetId) return;
   const retiredDate = document.getElementById('retire-date-input').value.trim();
+  /* 🔴 2026-12-05：廃車は確認してから（車両が一覧から消え、今の配置も終わるため） */
+  {
+    const _v = (allVehiclesData || []).find(v => v.id === retireTargetId);
+    const _vn = _v ? _v.vehicle_number : 'この車両';
+    if (!confirm(`【確認】${_vn} を廃車にします。\n\n車両の一覧から外れ、今の配置も終わります（データは残ります）。\n本当によろしいですか？`)) return;
+  }
   try {
     // vehicles テーブルの active=false + retired_date を設定
     const res = await fetch(`${SUPABASE_URL}/rest/v1/vehicles?id=eq.${retireTargetId}`, {
@@ -3815,6 +3823,8 @@ async function resetUserMfa(userId, name) {
 // ---- アカウント削除 ----
 async function deleteAccount(userId, name) {
   if (!confirm('「' + name + '」のアカウントを削除しますか？\nこの操作は取り消せません。')) return;
+  /* 🔴 2026-12-05：誤操作防止のため2回確認 */
+  if (!confirm('【2回目の確認】\n本当に「' + name + '」のアカウントを削除しますか？\n\nこの方はシステムにログインできなくなります。誤って押した場合は「キャンセル」を押してください。')) return;
   try {
     var res = await fetch(SUPABASE_URL + '/rest/v1/rpc/delete_system_user', {
       method: 'POST', headers: getH(),

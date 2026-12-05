@@ -155,7 +155,7 @@ table.list tr:hover td{background:#f7faf8;}
     <div class="hd" id="mdTitle">記録</div>
     <div class="bd" id="mdBody"></div>
     <div class="ft">
-      <button class="danger" id="mdDel" onclick="dDelete()" style="visibility:hidden;">🗑 削除</button>
+      <button class="danger" id="mdDel" onclick="dDelete()" style="visibility:hidden;">🗑 削除（入力の誤りのときだけ）</button>
       <div class="row" style="gap:8px;">
         <button onclick="dClose()">閉じる</button>
         <button class="primary" onclick="dSave()">💾 保存</button>
@@ -1553,7 +1553,12 @@ async function dDelete(){
   if(!EDIT || EDIT.id==null) return;
   const table = EDIT.type==='maint' ? 'vehicle_maintenance' : 'vehicle_insurance';
   const what  = EDIT.type==='maint' ? 'この整備記録' : 'この保険契約';
-  if(!confirm(`${what}を削除します。元に戻せません。よろしいですか？`)) return;
+  /* 🔴 2026-12-05：削除は入力の誤りのときだけ。保険の解約・満期は終了日を入れて残す。整備記録は実際にあったことなので消さない */
+  const _why = EDIT.type==='maint'
+    ? '整備記録は、実際に行った整備の記録です。削除するのは「入力の誤り」（二重登録・別の車両に入れた等）のときだけです。'
+    : '保険を解約した・満期になったときは、削除せずに「終了日」を入れて保存してください（データが残ります）。削除するのは「入力の誤り」のときだけです。';
+  if(!confirm(`${what}を削除します。元に戻せません。\n\n⚠️ ${_why}\n\n入力の誤りなので削除しますか？`)) return;
+  if(!confirm(`【2回目の確認】\n${what}のデータは完全に消えます。本当に削除しますか？\n\n誤って押した場合は「キャンセル」を押してください。`)) return;
   try{
     const r = await fetch(`${REST_URL}/${table}?id=eq.${EDIT.id}`, { method:'DELETE', headers:getH() });
     if(!r.ok){ status('削除に失敗しました：'+(await r.text()).slice(0,150), false); return; }

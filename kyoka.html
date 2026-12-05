@@ -107,7 +107,7 @@ button.link{border:none;background:none;color:#8a9a90;padding:4px 6px;}
     </div>
     <div class="mrow"><label class="fld">メモ</label><textarea id="f_note" placeholder="補足・条件など"></textarea></div>
     <div class="row" style="justify-content:space-between;margin-top:6px;">
-      <button class="link" id="delBtn" onclick="delPermit()" style="color:#b5453a;">この許可を削除</button>
+      <button class="link" id="delBtn" onclick="delPermit()" style="color:#b5453a;">この許可を削除（入力の誤りのときだけ）</button>
       <div class="row">
         <button onclick="closeEditor()">キャンセル</button>
         <button class="primary" onclick="savePermit()">保存</button>
@@ -1091,7 +1091,9 @@ async function savePermit(){
 async function delPermit(){
   if(!editingId) return;
   const p = PERMITS.find(x => x.id === editingId);
-  if(!confirm(`この許可を削除します。よろしいですか？\n\n${p?p.permit_number:''}　${p?(p.target_name||p.permit_type):''}`)) return;
+  /* 🔴 2026-12-05：削除は入力の誤りのときだけ。使わなくなった許可は「状態＝失効」にして残す（過去の記録と合わなくなるため） */
+  if(!confirm(`この許可を削除します。\n\n${p?p.permit_number:''}　${p?(p.target_name||p.permit_type):''}\n\n⚠️ 削除は「入力の誤り」のときだけです。\n使わなくなった許可は、削除せずに「状態」を「失効」にして保存してください（データが残ります）。\n\n入力の誤りなので削除しますか？`)) return;
+  if(!confirm(`【2回目の確認】\nこの許可のデータは完全に消えます。本当に削除しますか？\n\n誤って押した場合は「キャンセル」を押してください。`)) return;
   try{
     const res = await fetch(`${REST_URL}/permits?id=eq.${editingId}`, { method:'DELETE', headers: getH() });
     if(!res.ok){ status('削除に失敗しました', false); return; }

@@ -1145,6 +1145,8 @@ async function saveRow(){
 async function delRow(){
   if(!editingId) return;
   if(!confirm('この行を削除します。人が替わったときは、削除ではなく「解任日」を入れてください。\n入力の誤りなので削除してよいですか？')) return;
+  /* 🔴 2026-12-05：削除は入力の誤りのときだけ。確認を2回 */
+  if(!confirm('【2回目の確認】\nこの行は完全に消えます。本当に削除しますか？\n\n人が替わったときは「キャンセル」を押して、解任日を入れてください。')) return;
   try{
     const res = await fetch(`${REST_URL}/manager_appointments?id=eq.${editingId}`, { method:'DELETE', headers:getH() });
     if(!res.ok) throw new Error(await res.text());
