@@ -1410,8 +1410,14 @@ async function saveEditJT(id) {
   else showStatus('status-jobtypes','error','更新に失敗しました');
 }
 
+/* 🔴 2026-12-05：削除は確認を2回してから（誤操作でデータが見えなくなるのを防ぐ） */
+function _confirmDelete2(msg, label){
+  if (!confirm(msg)) return false;
+  return confirm(`【2回目の確認】\n本当に「${label}」を削除しますか？\n\n削除すると一覧に表示されなくなります。誤って押した場合は「キャンセル」を押してください。`);
+}
+
 async function deleteJT(id, name) {
-  if (!confirm(`「${name}」を削除しますか？\n（この業務を持つ従業員への紐付けも削除されます）`)) return;
+  if (!_confirmDelete2(`「${name}」を削除しますか？\n（この業務を持つ従業員への紐付けも削除されます）`, name)) return;
   const res = await fetch(`${SUPABASE_URL}/rest/v1/job_types?id=eq.${id}`, { method:'PATCH', headers:H, body:JSON.stringify({active:false}) });
   if (res.ok) { await loadJobTypes(); await loadEmployees(); showStatus('status-jobtypes','success',`「${name}」を削除しました`); }
 }
@@ -2194,7 +2200,7 @@ async function saveEditSimple(key, id) {
 }
 
 async function deleteSimple(key, id, label) {
-  if (!confirm(`「${label}」を削除しますか？`)) return;
+  if (!_confirmDelete2(`「${label}」を削除しますか？`, label)) return;
   const def = SIMPLE_DEF[key];
   const res = await fetch(`${SUPABASE_URL}/rest/v1/${def.table}?id=eq.${id}`, { method:'PATCH', headers:H, body:JSON.stringify({active:false}) });
   if (res.ok) { await loadSimple(key); showStatus('status-'+key,'success',`「${label}」を削除しました`); }
@@ -2402,7 +2408,7 @@ async function saveEditCourse(id) {
 }
 
 async function deleteCourse(id, label) {
-  if (!confirm(`「${label}」を削除しますか？`)) return;
+  if (!_confirmDelete2(`「${label}」を削除しますか？`, label)) return;
   const res = await fetch(`${SUPABASE_URL}/rest/v1/courses?id=eq.${id}`, { method:'PATCH', headers:getH(), body:JSON.stringify({active:false}) });
   if (res.ok) { await loadCourses(); showStatus('status-courses','success',`「${label}」を削除しました`); }
   else showStatus('status-courses','error','削除に失敗しました');

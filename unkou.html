@@ -2127,7 +2127,18 @@ function toggleSkip(fi,D,name,on){
 function _updPreview(){ const el=document.getElementById('gekouPreview'); if(el) el.innerHTML=renderGekouPreview(); }
 
 function updToukou(field, val){ const c=_c(); if(c) c[field]=val; }
-function toggleActive(){ const c=_c(); if(c){ c.active=!c.active; renderEditor(); renderCourseList(); } }
+/* 🔴 2026-12-05：廃止は確認を2回してから（1回のクリックで廃止になり、11/27に矢口コースが誤って廃止された）。
+   保存するときにも、もう一度確認する（saveCourse 内）。有効に戻すほうは確認なし */
+function toggleActive(){
+  const c=_c(); if(!c) return;
+  if(c.active){
+    const nm = courseLabel(c);
+    if(!confirm(`「${nm}」を廃止にしますか？\n\n廃止にすると、マスターデータや一覧に表示されなくなります。`)) return;
+    if(!confirm(`【2回目の確認】\n本当に「${nm}」を廃止にしますか？\n\n誤って押した場合は「キャンセル」を押してください。`)) return;
+    c._wasActive = true;
+  }
+  c.active=!c.active; renderEditor(); renderCourseList();
+}
 /** ②で日課名を変えたら、④の経路もその場で付け替える（2026-08-26）。
  *  ⚠️ 経路は日課の「名前」で紐づいているので、付け替えないと
  *     名前を変えたとたんに④の道が画面から消えたように見える。 */
@@ -4110,6 +4121,12 @@ async function saveCourse(){
   _saveMsg('保存しています…', true);
   await ensureFreshToken();
   try{
+    /* 🔴 2026-12-05：廃止にしたまま保存するときは、最後にもう一度確認する */
+    if(c._wasActive && !c.active){
+      if(!confirm(`【最終確認】「${courseLabel(c)}」を廃止として保存します。\n\n本当によろしいですか？`)){
+        _saveMsg('保存をやめました。廃止にしたくない場合は、上の「🚫 廃止中」ボタンを押して有効に戻してください。', false); return;
+      }
+    }
     // 検証：時刻はあるのに日課名が空の行があれば中止（取りこぼし防止）
     /* ⚠️ 日課名が重なると、④の経路が同じ鍵になってどちらかが消える（2026-08-26） */
     {
@@ -4135,6 +4152,7 @@ async function saveCourse(){
     // 1) 登校時刻・有効フラグ（courses）
     const r1 = await fetch(`${REST_URL}/courses?id=eq.${c.id}`, { method:'PATCH', headers:getH(), body:JSON.stringify({ toukou_shussha:c.toukou_shussha||null, toukou_shukko:c.toukou_shukko||null, active:c.active, after_toukou:c.after_toukou||'帰庫', after_toukou_place:(c.after_toukou==='他所移動'?(c.after_toukou_place||null):null), after_toukou_addr:(c.after_toukou==='他所移動'?(c.after_toukou_addr||null):null), after_toukou_coord:(c.after_toukou==='他所移動'?(c.after_toukou_coord||null):null), gekou_shukko_lead:(c.gekou_shukko_lead==null?null:c.gekou_shukko_lead), gekou_haisha_lead:(c.gekou_haisha_lead==null?null:c.gekou_haisha_lead) }) });
     if(!r1.ok){ const t=await r1.text(); _saveMsg('「①主要情報・登校便」の保存に失敗：'+t.slice(0,100), false); return; }
+    delete c._wasActive;
     // 2) 下校フォーム（この年度・このコースを置き換え）
     const formsCount = (FORMS[key]||[]).filter(f=>(f.form_name||'').trim()).length;
     {
