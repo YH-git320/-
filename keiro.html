@@ -26,6 +26,7 @@ button.link{border:none;background:none;color:#8a9a90;padding:4px 6px;}
 .courseCard{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px;background:#fff;}
 .courseHead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;}
 .courseTitle{font-size:16px;font-weight:700;color:var(--g2);}
+.prefHead{font-size:15px;color:var(--g2);margin:18px 0 8px;padding:4px 0 4px 10px;border-left:4px solid var(--g);}
 .tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;}
 .tab{font-size:13px;padding:7px 11px;border:1px solid #c9d3cc;border-radius:8px;background:#fff;color:#6b7d72;cursor:pointer;}
 .tab.active{border:2px solid var(--g);color:var(--g2);background:#eef4ef;font-weight:700;}
@@ -64,6 +65,15 @@ button.link{border:none;background:none;color:#8a9a90;padding:4px 6px;}
   <div class="panel">
     <label class="fld" for="staffSelect">① 添乗員をえらぶ</label>
     <select id="staffSelect"><option value="">— 選択してください —</option></select>
+  </div>
+
+  <div id="sortBar" class="panel" style="display:none;">
+    <label class="fld" for="sortSelect">コースの並び順（表示だけが変わります。登録した内容は変わりません）</label>
+    <select id="sortSelect" onchange="changeSort(this.value)">
+      <option value="input">入力した順</option>
+      <option value="pref">都県別（東京都 → 神奈川県。それぞれ学校のかな順）</option>
+      <option value="school">学校別（かな順）</option>
+    </select>
   </div>
 
   <div id="coursesArea"></div>
@@ -1042,9 +1052,86 @@ function kanaGyo(kana){
   return 'その他';
 }
 async function loadCourses(){
-  const res = await fetch(`${REST_URL}/courses?select=id,school_name,course_name&active=eq.true&order=school_name`, { headers: getH() });
+  const res = await fetch(`${REST_URL}/courses?select=id,prefecture,school_name,course_name&active=eq.true&order=school_name`, { headers: getH() });
   if (!res.ok) throw new Error('courses ' + res.status);
   COURSES = await res.json();
+}
+/* 🔴 コースの並べ替え（2026-12-16 岩﨑さんの相談）
+   入力した順／都県別／学校別（かな順）を選べる。
+   ⚠️ 変えるのは表示の順番だけ。model.courses の並びは動かさない
+      （ボタンや入力欄が「何番目のコースか」で model.courses を見ているため）。
+   ⚠️ 漢字のままでは五十音順にならないので、学校名の読みをここに持つ。
+      新しい学校を受託したら1行足す。読みが無い学校は最後に回し、画面に断りを出す（消さない）。 */
+const SCHOOL_KANA = {
+  '青山特別支援学校':'あおやま', '石神井特別支援学校':'しゃくじい', '大塚ろう学校':'おおつか',
+  '北特別支援学校':'きた', '久我山青光学園':'くがやませいこう', '光明学園':'こうめい',
+  '小金井特別支援学校':'こがねい', '品川特別支援学校':'しながわ', '高尾紅葉台自治会':'たかお',
+  '立川学園':'たちかわ', '田園調布特別支援学校':'でんえんちょうふ', '中野特別支援学校':'なかの',
+  '八王子特別支援学校':'はちおうじ', '八王子西特別支援学校':'はちおうじにし',
+  '府中けやきの森学園':'ふちゅうけやきのもり', '港特別支援学校':'みなと', '武蔵台学園':'むさしだい',
+  '矢口特別支援学校':'やぐち',
+  '王子特別支援学校':'おうじ', '調布特別支援学校':'ちょうふ', '練馬特別支援学校':'ねりま',
+  'あおば支援学校':'あおば', '金沢支援学校':'かなざわ', '湘南支援学校':'しょうなん',
+  '茅ケ崎支援学校':'ちがさき', '鶴見支援学校':'つるみ', 'みどり支援学校':'みどり'
+};
+const PREF_ORDER = ['東京都','神奈川県'];
+const SORT_KEY = 'keiro_sort';
+let SORT_MODE = 'input';
+try { const v = localStorage.getItem(SORT_KEY); if (['input','pref','school'].includes(v)) SORT_MODE = v; } catch(e){}
+
+function courseOf(cid){ return COURSES.find(x => String(x.id) === String(cid)) || {}; }
+/** 学校の読み。かなだけの名前はそのまま使う。分からなければ '' */
+function schoolKana(name){
+  const n = String(name || '').replace(/[\s　]/g, '');
+  if (SCHOOL_KANA[n]) return SCHOOL_KANA[n];
+  return /^[ぁ-んァ-ヶー]+$/.test(n) ? n : '';
+}
+function cmpSchool(a, b){
+  const ka = schoolKana(a.school_name), kb = schoolKana(b.school_name);
+  if (!ka !== !kb) return ka ? -1 : 1;                       // 読みが無い学校は最後
+  return ka.localeCompare(kb, 'ja')
+      || String(a.school_name||'').localeCompare(String(b.school_name||''), 'ja')
+      || String(a.course_name||'').localeCompare(String(b.course_name||''), 'ja', { numeric:true });
+}
+function prefRank(c){ const i = PREF_ORDER.indexOf(c.prefecture); return i < 0 ? PREF_ORDER.length : i; }
+/** 表示する順に、model.courses の番号を並べて返す */
+function displayOrder(){
+  const idx = model.courses.map((_, i) => i);
+  if (SORT_MODE === 'input') return idx;
+  return idx.sort((i, j) => {
+    const a = courseOf(model.courses[i].course_id), b = courseOf(model.courses[j].course_id);
+    if (SORT_MODE === 'pref'){
+      const d = prefRank(a) - prefRank(b) || String(a.prefecture||'').localeCompare(String(b.prefecture||''), 'ja');
+      if (d) return d;
+    }
+    return cmpSchool(a, b) || i - j;
+  });
+}
+function changeSort(v){
+  SORT_MODE = v;
+  try { localStorage.setItem(SORT_KEY, v); } catch(e){}      // この端末で次回も同じ並びにする
+  render();
+}
+/** コースの一覧。都県別のときは都県の見出しを付ける */
+function coursesHtml(){
+  let pref = null, h = '';
+  displayOrder().forEach(ci => {
+    const c = model.courses[ci];
+    if (SORT_MODE === 'pref'){
+      const p = courseOf(c.course_id).prefecture || '都県の登録なし';
+      if (p !== pref){
+        pref = p;
+        const n = model.courses.filter(x => (courseOf(x.course_id).prefecture || '都県の登録なし') === p).length;
+        h += `<h2 class="prefHead">${escHtml(p)}（${n}コース）</h2>`;
+      }
+    }
+    h += `<div id="course-${c.course_id}">${courseCardHtml(c, ci)}</div>`;
+  });
+  if (SORT_MODE !== 'input'){
+    const ng = [...new Set(model.courses.map(c => courseOf(c.course_id).school_name).filter(n => n && !schoolKana(n)))];
+    if (ng.length) h = `<p class="muted">⚠️ 読みが未登録の学校は最後に並べています：${escHtml(ng.join('、'))}</p>` + h;
+  }
+  return h;
 }
 function courseLabel(cid){ const c = COURSES.find(x => String(x.id) === String(cid)); return c ? `${c.school_name} ／ ${c.course_name}` : `コースID ${cid}`; }
 
@@ -1574,7 +1661,7 @@ async function onStaffChange(){
   model = { staffId: id ? Number(id) : null, courses: [] };
   if (!id){ render(); return; }
   model.homeAddr = jushoHyoji(STAFF_ADDR[String(id)] || '');
-  const res = await fetch(`${REST_URL}/commute_routes?staff_id=eq.${id}&select=*`, { headers: getH() });
+  const res = await fetch(`${REST_URL}/commute_routes?staff_id=eq.${id}&select=*&order=id.asc`, { headers: getH() });
   if (!res.ok){ status('経路の読み込みに失敗しました', false); render(); return; }
   const rows = await res.json();
   /* 🔴 開いたときの姿を控える（2026-09-04 八重樫さん）。
@@ -1597,6 +1684,9 @@ function render(){
   const area = document.getElementById('coursesArea');
   const addArea = document.getElementById('addCourseArea');
   const saveBar = document.getElementById('saveBar');
+  const sortBar = document.getElementById('sortBar');
+  sortBar.style.display = (model.staffId && model.courses.length > 1) ? 'block' : 'none';
+  document.getElementById('sortSelect').value = SORT_MODE;
   if (!model.staffId){ area.innerHTML=''; addArea.style.display='none'; saveBar.style.display='none'; return; }
   addArea.style.display='block'; saveBar.style.display='block';
   const used = new Set(model.courses.map(c => String(c.course_id)));
@@ -1606,7 +1696,7 @@ function render(){
   });
   const _inact = inactiveHtml();
   if (!model.courses.length){ area.innerHTML = '<p class="muted">担当コースがありません。下の「担当コースを追加」から登録してください。</p>' + _inact; return; }
-  area.innerHTML = model.courses.map((c, ci) => courseCardHtml(c, ci)).join('') + _inact;
+  area.innerHTML = coursesHtml() + _inact;
 }
 /* 🔴 2026-12-05：使わなくなったコースの経路（データは残っている）。「戻す」で元に戻せる */
 function inactiveHtml(){
@@ -1833,6 +1923,9 @@ function addCourse(){
   }
   model.courses.push({ course_id: cid, active: true, routes: emptyRoutes(), _slot: { leg:'登校', dir:'出勤' } });
   render();
+  /* 並べ替え中は途中に入るので、足したコースの所まで画面を動かす */
+  const _el = document.getElementById('course-' + cid);
+  if (_el && SORT_MODE !== 'input') _el.scrollIntoView({ behavior:'smooth', block:'start' });
 }
 /* 🔴 2026-12-05：使わなくなったときは「使わない」（データは残す）。削除は入力の誤りのときだけ */
 function _keiroDirty(){ return model.courses.some(c => !c.id || JSON.stringify(mkRow(c).routes) !== c._base); }
