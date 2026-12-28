@@ -70,7 +70,6 @@ th.sortable{cursor:pointer;user-select:none;}th.sortable:hover{text-decoration:u
   <div class="brand">🔧 車両管理台帳</div>
   <nav>
     <a href="index.html">ホーム</a>
-    <a href="daicho_youshi.html">台帳の用紙（印刷）</a>
     <a href="haichi.html">配置管理</a>
     <a href="yotei.html">月間予定</a>
     <a href="master.html">マスタ</a>
@@ -89,6 +88,12 @@ th.sortable{cursor:pointer;user-select:none;}th.sortable:hover{text-decoration:u
     <div class="tab" id="tabDetail" onclick="dSetTab('detail')">📋 台帳（車両を選択）</div>
     <div class="tab" id="tabCost" onclick="dSetTab('cost')">💰 費用集計</div>
     <div class="tab" id="tabPermit" onclick="dSetTab('permit')">📑 許可別集計</div>
+    <div class="tab" id="tabSheet" onclick="dSetTab('sheet')">🖨 用紙（印刷）</div>
+  </div>
+
+  <!-- 用紙（印刷）：手書き台帳と同じ形の用紙 -->
+  <div id="viewSheet" style="display:none;">
+    <iframe id="sheetFrame" title="車両管理台帳の用紙" style="width:100%;height:80vh;border:1px solid var(--line);border-radius:12px;background:#fff;"></iframe>
   </div>
 
   <!-- 車両一覧 -->
@@ -1154,9 +1159,14 @@ function dSetTab(t){
   document.getElementById('viewDetail').style.display = (t==='detail')?'':'none';
   document.getElementById('viewCost').style.display   = (t==='cost')?'':'none';
   document.getElementById('viewPermit').style.display = (t==='permit')?'':'none';
+  document.getElementById('tabSheet').className  = 'tab'+(t==='sheet'?' active':'');
+  document.getElementById('viewSheet').style.display  = (t==='sheet')?'':'none';
+  if(t==='sheet'){ const f=document.getElementById('sheetFrame'); const want='daicho_youshi.html?embed=1'+(CURV!=null?'&v='+CURV:'');
+    if(f.getAttribute('src')!==want) f.setAttribute('src',want); return; }
   dRender();
 }
 function dRender(){
+  if(TAB==='sheet') return;
   if(TAB==='list') dRenderList();
   else if(TAB==='detail') dRenderDetail();
   else if(TAB==='permit') dRenderPermit();
@@ -1317,7 +1327,8 @@ function dRenderDetail(){
       <div class="box"><div class="lb">最終走行距離</div><div class="vl">${odo?_km(odo):'—'}</div></div>
       <div class="box"><div class="lb">記録件数</div><div class="vl">${ms.length}件</div></div>
       <div class="box"><div class="lb">費用累計（総額）</div><div class="vl">${_yen(sum)}円</div></div>
-    </div>`;
+    </div>
+    <div class="row" style="margin:8px 0 4px;"><button class="mini primary" onclick="dSetTab('sheet')">🖨 この車両の用紙を印刷</button></div>`;
 
   const perms=_permOf(v.id);
   const permRows=perms.map(p=>`<tr>
@@ -1356,7 +1367,32 @@ function dRenderDetail(){
     </tr>`;
   }).join('');
 
-  document.getElementById('dDetailArea').innerHTML=`
+  // これからの予定（車検・保険・次の3か月点検の目安）
+  const jibL=_latestIns(v.id,'自賠責'), ninL=_latestIns(v.id,'任意');
+  const lastChk=ms.filter(m=>m.service_date&&(m.category==='3か月点検'||m.category==='車検'||m.category==='12か月点検')).map(m=>String(m.service_date)).sort().pop();
+  let nextChk=null; if(lastChk){ const a=lastChk.split('-').map(Number); const t=new Date(a[0],a[1]-1+3,a[2]); nextChk=`${t.getFullYear()}-${_p2(t.getMonth()+1)}-${_p2(t.getDate())}`; }
+  const dueBox=(lb,d,sub)=>`<div class="box"><div class="lb">${lb}</div><div class="vl" style="font-size:14px;">${d?_limitCell(d):'<span class="muted">未登録</span>'}</div>${sub?`<div class="muted">${sub}</div>`:''}</div>`;
+  const dueHtml=`<div class="panel" style="padding:0;overflow:hidden;">
+      <div style="padding:10px 14px;font-weight:700;color:var(--g2);border-bottom:1px solid var(--line);background:#f7faf8;">これからの予定</div>
+      <div class="kpi" style="padding:10px 14px;">
+        ${dueBox('車検満了',v.inspection_expiry_date,'')}
+        ${dueBox('自賠責の満了',jibL&&jibL.end_date,jibL?escHtml(jibL.company||''):'')}
+        ${dueBox('任意保険の満了',ninL&&ninL.end_date,ninL?escHtml(ninL.company||''):'')}
+        ${dueBox('次の3か月点検（目安）',nextChk,lastChk?'前回の点検 '+escHtml(lastChk)+' から3か月':'')}
+      </div></div>`;
+  // 年度ごとの費用（4月〜翌3月）
+  const fy={}; ms.forEach(m=>{ if(!m.service_date||m.total_amount==null) return; const a=String(m.service_date).split('-').map(Number); const y=a[1]>=4?a[0]:a[0]-1; (fy[y]=fy[y]||{n:0,s:0,c:{}}); fy[y].n++; fy[y].s+=m.total_amount; fy[y].c[m.category]=(fy[y].c[m.category]||0)+m.total_amount; });
+  const fys=Object.keys(fy).map(Number).sort((a,b)=>b-a); const fmax=Math.max(1,...fys.map(y=>fy[y].s));
+  const fyHtml=fys.length?`<div class="panel" style="padding:0;overflow:hidden;">
+      <div style="padding:10px 14px;font-weight:700;color:var(--g2);border-bottom:1px solid var(--line);background:#f7faf8;">年度ごとの費用（4月〜翌3月・税込）</div>
+      <div style="overflow:auto;"><table class="list"><thead><tr><th>年度</th><th>件数</th><th style="min-width:180px;"></th><th>合計</th><th>うち車検</th><th>うち点検</th><th>うち修理・部品など</th></tr></thead><tbody>
+      ${fys.map(y=>{const c=fy[y].c, sh=c['車検']||0, ck=(c['3か月点検']||0)+(c['12か月点検']||0), ot=fy[y].s-sh-ck;
+        return `<tr><td style="white-space:nowrap;">${y>=2019?'令和'+(y-2018):'平成'+(y-1988)}年度</td><td class="num">${fy[y].n}件</td>
+        <td><div style="height:10px;background:var(--g);border-radius:5px;width:${Math.round(fy[y].s/fmax*100)}%;"></div></td>
+        <td class="num">${_yen(fy[y].s)}円</td><td class="num">${_yen(sh)}円</td><td class="num">${_yen(ck)}円</td><td class="num">${_yen(ot)}円</td></tr>`;}).join('')}
+      </tbody></table></div></div>`:'';
+
+  document.getElementById('dDetailArea').innerHTML=dueHtml+fyHtml+`
     <div class="panel" style="padding:0;overflow:hidden;">
       <div style="padding:10px 14px;font-weight:700;color:var(--g2);border-bottom:1px solid var(--line);background:#f7faf8;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
         <span>許可の履歴　<span class="muted" style="font-weight:400;font-size:11px;">行政報告を許可別に集計するための記録です（期間で管理）</span></span>

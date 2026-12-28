@@ -90,6 +90,8 @@ table.list tr:hover td{background:#f7faf8;}
 .paper td,.paper th{border:1px solid #bbb;padding:5px 7px}.paper th{background:#eef3ef;color:#2d4a38}
 .meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:14px 0;font-size:13px}
 .meta div{border:1px solid #bbb;margin:-1px 0 0 -1px;padding:5px 8px}.meta small{color:#666;margin-right:8px}
+body.embed header,body.embed h1.noprint{display:none!important}
+body.embed main{padding-top:8px}
 @media print{header,.noprint,#status{display:none!important}main{max-width:none;padding:0}.paper{border:0;padding:0}}
 /* ===== 用紙 ===== */
 .sheet{background:#fff;color:#111;width:100%;max-width:800px;margin:0 auto 18px;padding:26px 30px;border:1px solid var(--line);border-radius:6px;font-family:'Noto Sans JP','Hiragino Kaku Gothic Pro','Yu Gothic','Meiryo',sans-serif}
@@ -1106,6 +1108,7 @@ function render(){
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
+  if(new URLSearchParams(location.search).get('embed')==='1'){ document.body.classList.add('embed'); }
   const ok = await initAuth(['super_admin','admin','operator','staff']);
   if (!ok) return;
   try{
@@ -1119,7 +1122,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     sel.innerHTML='<optgroup label="台帳を読み込み済み">'+done.map(v=>`<option value="${v.id}">${escHtml(v.vehicle_number)}</option>`).join('')+'</optgroup><optgroup label="まだ読み込んでいない車両">'+rest.map(v=>`<option value="${v.id}">${escHtml(v.vehicle_number)}</option>`).join('')+'</optgroup>';
     const q=new URLSearchParams(location.search).get('v');
     SV = (q&&VEHBY[+q]) ? +q : (done[0]||rest[0]||{}).id; sel.value=String(SV);
-    sel.addEventListener('change',ev=>{ SV=parseInt(ev.target.value,10); history.replaceState(null,'','?v='+SV); render(); });
+    sel.addEventListener('change',ev=>{ SV=parseInt(ev.target.value,10); history.replaceState(null,'','?'+(document.body.classList.contains('embed')?'embed=1&':'')+'v='+SV); try{ if(window.parent!==window && window.parent.dGo){ window.parent.CURV=SV; const pv=window.parent.document.getElementById('dVehicle'); if(pv) pv.value=String(SV); } }catch(e){} render(); });
     document.getElementById('sBlank').addEventListener('change',render);
     render();
   }catch(err){ status('読み込みに失敗しました：'+err.message, false); }
