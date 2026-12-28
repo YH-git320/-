@@ -100,7 +100,7 @@ th.sortable{cursor:pointer;user-select:none;}th.sortable:hover{text-decoration:u
   <div id="viewList">
     <div class="panel">
       <div class="row">
-        <input id="dFilter" type="text" placeholder="車番・車種・車庫でしぼり込み" style="flex:1;min-width:160px;">
+        <input id="dFilter" type="text" placeholder="車番（旧車番も可）・車台番号・車種・車庫でしぼり込み" style="flex:1;min-width:160px;">
         <select id="dPermit" style="width:auto;"><option value="">全ての許可</option></select>
         <label style="font-size:13px;display:flex;align-items:center;gap:5px;white-space:nowrap;"><input type="checkbox" id="dActive" checked style="width:auto;"> 稼働中のみ</label>
         <select id="dSort" style="width:auto;" title="並べ替え">
@@ -130,11 +130,13 @@ th.sortable{cursor:pointer;user-select:none;}th.sortable:hover{text-decoration:u
       <div class="row">
         <label class="muted" style="min-width:auto;">車両</label>
         <select id="dVehicle" style="flex:1;min-width:220px;"></select>
+        <input id="dVehSearchBox" type="text" placeholder="車番・旧車番・車台番号で探す" oninput="dVehSearch()" style="min-width:180px;">
         <button class="primary" onclick="dOpenMaint(null)">＋ 整備記録を追加</button>
         <button onclick="dOpenIns(null)">＋ 保険を追加</button>
         <a href="master.html#vehicles" id="dMasterLink" onclick="dToMaster()" class="muted" style="font-size:12px;color:var(--g);text-decoration:none;white-space:nowrap;">✎ この車両をマスタで編集</a>
       </div>
     </div>
+    <div id="dVehSearchHit" style="font-size:13px;margin:2px 4px;"></div>
     <div id="dHead"></div>
     <div id="dDetailArea"></div>
   </div>
@@ -1041,7 +1043,7 @@ const CATS = ['車検','3か月点検','12か月点検','修理','整備','事�
 const CAT_CLASS = {'車検':'t-shaken','3か月点検':'t-3m','12か月点検':'t-12m','修理':'t-repair','整備':'t-seibi','事故':'t-jiko','その他':'t-other'};
 const KINDS = ['自賠責','任意'];
 let TAB='list';
-let VEH=[], VEHBY={}, MAINT=[], INS=[], PERM=[], LMEMO=[], LTIRE=[], LOTHER=[], LCOVER=[];
+let VEH=[], VEHBY={}, MAINT=[], INS=[], PERM=[], LMEMO=[], LTIRE=[], LOTHER=[], LCOVER=[], VNH=[];
 let CURV=null;          // 台帳で選択中の車両id
 let EDIT=null;          // 編集中 {type:'maint'|'ins', id:null|number}
 
@@ -1091,6 +1093,7 @@ async function dLoad(){
   try{ LTIRE = await _fetchAll('vehicle_tire_work?select=*&order=work_date.desc.nullslast,id'); }catch(e){ LTIRE=[]; }
   try{ LOTHER = await _fetchAll('vehicle_ledger_other?select=*&order=id'); }catch(e){ LOTHER=[]; }
   try{ LCOVER = await _fetchAll('vehicle_ledger_covers?select=*&order=inspection_from.desc.nullslast,source_page.desc'); }catch(e){ LCOVER=[]; }
+  try{ VNH = await _fetchAll('vehicle_number_history?select=*&order=first_seen.asc.nullsfirst,id'); }catch(e){ VNH=[]; }
   // 許可の選択肢
   const sel=document.getElementById('dPermit');
   const kinds=[...new Set(VEH.map(v=>v.permit_type).filter(Boolean))].sort();
@@ -1236,13 +1239,42 @@ function dRenderPermit(){
     </p>`;
 }
 
+/* ---------- 車番の変遷（旧車番） ---------- */
+function _normNo(s){ return String(s||'').replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/[\s　()（）・\-]/g,''); }
+function _numHist(vid){ // 古い順。現在の車番は最後
+  const a=VNH.filter(h=>h.vehicle_id===vid);
+  return a.filter(h=>!h.is_current).concat(a.filter(h=>h.is_current));
+}
+function _oldNums(vid){ return VNH.filter(h=>h.vehicle_id===vid && !h.is_current).map(h=>h.number); }
+function _vehMatch(v,q){
+  if(!q) return true;
+  const n=_normNo(q);
+  const hay=[v.vehicle_number,v.vehicle_model,v.current_office_name,v.chassis_number].concat(_oldNums(v.id)).map(_normNo).join('|');
+  return hay.indexOf(n)!==-1;
+}
+function dVehSearch(){
+  const q=(document.getElementById('dVehSearchBox').value||'').trim();
+  const out=document.getElementById('dVehSearchHit');
+  if(!q){ out.textContent=''; return; }
+  const hits=VEH.filter(v=>_vehMatch(v,q));
+  if(!hits.length){ out.textContent='見つかりません'; return; }
+  out.innerHTML=hits.slice(0,8).map(v=>{ const o=_oldNums(v.id); const hitOld=o.find(x=>_normNo(x).indexOf(_normNo(q))!==-1);
+    return `<a href="#" onclick="dGo(${v.id});return false;" style="color:var(--g);margin-right:10px;">${escHtml(v.vehicle_number)}${hitOld?`<span class="muted">（旧 ${escHtml(hitOld)}）</span>`:''}</a>`; }).join('')+(hits.length>8?` <span class="muted">ほか${hits.length-8}台</span>`:'');
+  if(hits.length===1 && CURV!==hits[0].id){ dGo(hits[0].id); }
+}
+function _numHistHtml(vid){
+  const h=_numHist(vid);
+  if(h.length<2) return `<div class="panel" style="padding:8px 12px;margin:6px 0;"><b>車番の変遷</b>　<span class="muted">変更の記録はありません</span></div>`;
+  const chips=h.map(x=>`<span style="display:inline-block;padding:2px 8px;border-radius:6px;${x.is_current?'background:#4d7a5e;color:#fff;font-weight:700;':'background:#eef3ee;'}" title="${escHtml(x.source||'')}">${escHtml(x.number)}${x.is_current?'（現在）':''}</span>`).join(' <span class="muted">→</span> ');
+  return `<div class="panel" style="padding:8px 12px;margin:6px 0;"><b>車番の変遷</b>　${chips}<div class="muted" style="font-size:11px;margin-top:4px;">同じ車台番号の車です。旧車番で検索しても、この車両が出ます。旧車番の並びは、日付の分かるものは古い順、分からないものは記録の順です。</div></div>`;
+}
 /* ---------- 車両一覧 ---------- */
 function dRenderList(){
   const q=(document.getElementById('dFilter').value||'').trim();
   const pm=document.getElementById('dPermit').value;
   const onlyActive=document.getElementById('dActive').checked;
   const list=VEH.filter(v=>(!onlyActive||v.active)&&(!pm||v.permit_type===pm)
-    &&(!q||((v.vehicle_number||'')+(v.vehicle_model||'')+(v.current_office_name||'')).indexOf(q)!==-1));
+    &&_vehMatch(v,q));
 
   // 並べ替え（既定は車番順＝読み込んだ順のまま）
   const so=(document.getElementById('dSort')||{}).value||'';
@@ -1270,7 +1302,7 @@ function dRenderList(){
     const sum=ms.reduce((a,m)=>a+(m.total_amount||0),0);
     return `<tr>
       <td><a href="#" onclick="dGo(${v.id});return false;" style="color:var(--g);font-weight:700;text-decoration:none;">${escHtml(v.vehicle_number||'')}</a>
-        <div class="muted">${escHtml([v.vehicle_model,v.permit_type,v.current_office_name].filter(Boolean).join('・'))}</div></td>
+        <div class="muted">${escHtml([v.vehicle_model,v.permit_type,v.current_office_name].filter(Boolean).join('・'))}</div>${_oldNums(v.id).length?`<div class="muted" style="font-size:11px;">旧：${escHtml(_oldNums(v.id).join('、'))}</div>`:''}</td>
       <td>${_limitCell(v.inspection_expiry_date)}</td>
       <td>${jibai?_limitCell(jibai.end_date):'<span class="muted">未登録</span>'}</td>
       <td>${nini?_limitCell(nini.end_date):'<span class="muted">未登録</span>'}</td>
@@ -1332,6 +1364,7 @@ function dRenderDetail(){
       <div class="box"><div class="lb">記録件数</div><div class="vl">${ms.length}件</div></div>
       <div class="box"><div class="lb">費用累計（総額）</div><div class="vl">${_yen(sum)}円</div></div>
     </div>
+    ${_numHistHtml(v.id)}
     <div class="row" style="margin:8px 0 4px;"><button class="mini primary" onclick="dSetTab('sheet')">🖨 この車両の用紙を印刷</button></div>`;
 
   const perms=_permOf(v.id);
