@@ -96,6 +96,19 @@ table.list tr:hover td{background:#f7faf8;}
         <input id="dFilter" type="text" placeholder="車番・車種・車庫でしぼり込み" style="flex:1;min-width:160px;">
         <select id="dPermit" style="width:auto;"><option value="">全ての許可</option></select>
         <label style="font-size:13px;display:flex;align-items:center;gap:5px;white-space:nowrap;"><input type="checkbox" id="dActive" checked style="width:auto;"> 稼働中のみ</label>
+        <select id="dSort" style="width:auto;" title="並べ替え">
+          <option value="">並び順：車番順</option>
+          <option value="insp">車検満了が近い順</option>
+          <option value="jibai">自賠責の満了が近い順</option>
+          <option value="nini">任意保険の満了が近い順</option>
+          <option value="last">最終整備が新しい順</option>
+          <option value="lastOld">最終整備が古い順</option>
+          <option value="cnt">記録の多い順</option>
+          <option value="sum">費用累計の多い順</option>
+          <option value="model">車種順</option>
+          <option value="office">車庫順</option>
+          <option value="permit">許可順</option>
+        </select>
       </div>
       <div class="muted" style="font-size:11px;margin-top:6px;">
         車検満了日・保険期限は<b class="tag warn">期限切れ</b>／<b class="tag soon">60日以内</b>で警告します。車番をクリックすると台帳が開きます。
@@ -1215,6 +1228,25 @@ function dRenderList(){
   const list=VEH.filter(v=>(!onlyActive||v.active)&&(!pm||v.permit_type===pm)
     &&(!q||((v.vehicle_number||'')+(v.vehicle_model||'')+(v.current_office_name||'')).indexOf(q)!==-1));
 
+  // 並べ替え（既定は車番順＝読み込んだ順のまま）
+  const so=(document.getElementById('dSort')||{}).value||'';
+  if(so){
+    const info={};
+    list.forEach(v=>{ const ms=_maintOf(v.id); const j=_latestIns(v.id,'自賠責'), n=_latestIns(v.id,'任意');
+      info[v.id]={insp:v.inspection_expiry_date||'', jibai:j&&j.end_date||'', nini:n&&n.end_date||'',
+        last:(ms.find(m=>m.service_date)||{}).service_date||'', cnt:ms.length, sum:ms.reduce((a,m)=>a+(m.total_amount||0),0)}; });
+    const asc=(k)=>(a,b)=>{const x=info[a.id][k],y=info[b.id][k]; if(!x&&!y)return 0; if(!x)return 1; if(!y)return -1; return String(x).localeCompare(String(y));};
+    const txt=(f)=>(a,b)=>{const x=f(a)||'',y=f(b)||''; if(!x&&!y)return 0; if(!x)return 1; if(!y)return -1; return x.localeCompare(y,'ja');};
+    const cmp={
+      insp:asc('insp'), jibai:asc('jibai'), nini:asc('nini'), lastOld:asc('last'),
+      last:(a,b)=>{const x=info[a.id].last,y=info[b.id].last; if(!x&&!y)return 0; if(!x)return 1; if(!y)return -1; return String(y).localeCompare(String(x));},
+      cnt:(a,b)=>info[b.id].cnt-info[a.id].cnt, sum:(a,b)=>info[b.id].sum-info[a.id].sum,
+      model:txt(v=>v.vehicle_model), office:txt(v=>v.current_office_name), permit:txt(v=>v.permit_type)
+    }[so];
+    // 同じ値どうしは車番順を保つ（sortは安定ソート）
+    if(cmp) list.sort(cmp);
+  }
+
   const rows=list.map(v=>{
     const ms=_maintOf(v.id);
     const last=ms.find(m=>m.service_date);
@@ -1574,6 +1606,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('dFilter').addEventListener('input', dRender);
   document.getElementById('dPermit').addEventListener('change', dRender);
   document.getElementById('dActive').addEventListener('change', dRender);
+  document.getElementById('dSort').addEventListener('change', dRender);
   document.getElementById('dVehicle').addEventListener('change', e=>{ CURV=parseInt(e.target.value,10); dRender(); });
   document.getElementById('dYear').addEventListener('change', dRender);
   document.getElementById('dPStart').addEventListener('change', dRenderPermit);
