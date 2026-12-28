@@ -1041,7 +1041,7 @@ const CATS = ['車検','3か月点検','12か月点検','修理','整備','事�
 const CAT_CLASS = {'車検':'t-shaken','3か月点検':'t-3m','12か月点検':'t-12m','修理':'t-repair','整備':'t-seibi','事故':'t-jiko','その他':'t-other'};
 const KINDS = ['自賠責','任意'];
 let TAB='list';
-let VEH=[], VEHBY={}, MAINT=[], INS=[], PERM=[];
+let VEH=[], VEHBY={}, MAINT=[], INS=[], PERM=[], LMEMO=[], LTIRE=[], LOTHER=[], LCOVER=[];
 let CURV=null;          // 台帳で選択中の車両id
 let EDIT=null;          // 編集中 {type:'maint'|'ins', id:null|number}
 
@@ -1087,6 +1087,10 @@ async function dLoad(){
   MAINT = await _fetchAll('vehicle_maintenance?select=*&order=service_date.desc,id.desc');
   INS   = await _fetchAll('vehicle_insurance?select=*&order=end_date.desc,id.desc');
   PERM  = await _fetchAll('vehicle_permit_history?select=*&order=start_date.desc,id.desc');
+  try{ LMEMO = await _fetchAll('vehicle_ledger_memos?select=*&order=memo_date.desc.nullslast,id'); }catch(e){ LMEMO=[]; }
+  try{ LTIRE = await _fetchAll('vehicle_tire_work?select=*&order=work_date.desc.nullslast,id'); }catch(e){ LTIRE=[]; }
+  try{ LOTHER = await _fetchAll('vehicle_ledger_other?select=*&order=id'); }catch(e){ LOTHER=[]; }
+  try{ LCOVER = await _fetchAll('vehicle_ledger_covers?select=*&order=inspection_from.desc.nullslast,source_page.desc'); }catch(e){ LCOVER=[]; }
   // 許可の選択肢
   const sel=document.getElementById('dPermit');
   const kinds=[...new Set(VEH.map(v=>v.permit_type).filter(Boolean))].sort();
@@ -1416,7 +1420,42 @@ function dRenderDetail(){
         <th>実施日</th><th>区分</th><th>走行距離</th><th>内容</th><th>業者</th><th>費用</th><th></th>
       </tr></thead><tbody>${mRows}</tbody></table></div>`
       :'<p class="muted" style="padding:14px;">整備記録がありません。「＋ 整備記録を追加」から登録できます。</p>'}
-    </div>`;
+    </div>
+    ${_ledgerExtraPanels(v.id)}`;
+}
+
+/* ---------- 紙の台帳から読み取った情報（備忘記録・タイヤ・その他・年度ごとの表紙） ---------- */
+function _ledgerExtraPanels(vid){
+  const hd=t=>`<div style="padding:10px 14px;font-weight:700;color:var(--g2);border-bottom:1px solid var(--line);background:#f7faf8;">${t}</div>`;
+  const memos=LMEMO.filter(x=>x.vehicle_id===vid);
+  const tires=LTIRE.filter(x=>x.vehicle_id===vid);
+  const others=LOTHER.filter(x=>x.vehicle_id===vid);
+  const covers=LCOVER.filter(x=>x.vehicle_id===vid);
+  const src=x=>escHtml((x.source_file||'')+(x.source_page?` ${x.source_page}枚目`:''));
+  const memoRows=memos.map(x=>`<tr><td style="white-space:nowrap;">${escHtml(x.memo_date||'')}<div class="muted" style="font-size:11px;">${escHtml(x.date_text||'')}</div></td><td>${escHtml(x.content||'')}${x.note?`<div class="muted" style="font-size:11px;">※${escHtml(x.note)}</div>`:''}</td><td class="muted" style="font-size:11px;">${x.maintenance_id?'整備記録あり':''}</td><td class="muted" style="font-size:11px;">${src(x)}</td></tr>`).join('');
+  const tireRows=tires.map(x=>`<tr><td style="white-space:nowrap;">${escHtml(x.work_date||x.work_date_text||'')}</td><td>${escHtml(x.work_type||'')}</td><td>${escHtml(x.worker||'')}</td><td>${escHtml(x.supervisor||'')}</td><td style="white-space:nowrap;">${escHtml(x.retorque_date||'')}</td><td>${escHtml(x.retorque_worker||'')}</td><td>${escHtml(x.retorque_supervisor||'')}</td><td style="text-align:right;">${x.odometer?_km(x.odometer):''}</td><td>${escHtml([x.position,x.tire_info,x.note].filter(Boolean).join('／'))}</td></tr>`).join('');
+  const otherRows=others.map(x=>`<tr><td>${escHtml(x.item||'')}</td><td>${escHtml(x.content||'')}${x.note?`<div class="muted" style="font-size:11px;">※${escHtml(x.note)}</div>`:''}</td><td class="muted" style="font-size:11px;">${src(x)}</td></tr>`).join('');
+  const coverRows=covers.map(x=>{
+    const f=x.fields||{}; const pts=(f['点検欄']||[]).map(escHtml).join('<br>');
+    const extra=Object.entries(f).filter(([k])=>k!=='点検欄'&&k!=='年度').map(([k,val])=>`${escHtml(k)}：${escHtml(Array.isArray(val)?val.join('、'):val)}`).join('<br>');
+    return `<tr><td style="white-space:nowrap;">${escHtml(f['年度']||'')}</td><td style="white-space:nowrap;">${escHtml(x.inspection_from||'')}〜<br>${escHtml(x.inspection_to||'')}</td><td style="font-size:12px;">${extra}${x.note?`<div class="muted" style="font-size:11px;">※${escHtml(x.note)}</div>`:''}</td><td style="font-size:12px;">${pts}</td><td class="muted" style="font-size:11px;">${src(x)}</td></tr>`;}).join('');
+  return `
+    <div class="panel" style="padding:0;overflow:hidden;">
+      ${hd(`備忘記録・手書きの整備メモ（${memos.length}件）`)}
+      ${memos.length?`<div style="overflow:auto;max-height:50vh;"><table class="list"><thead><tr><th>日付</th><th>内容</th><th></th><th>元の用紙</th></tr></thead><tbody>${memoRows}</tbody></table></div>`:'<p class="muted" style="padding:14px;">記録がありません。</p>'}
+    </div>
+    <div class="panel" style="padding:0;overflow:hidden;">
+      ${hd(`タイヤ交換・増し締め（${tires.length}件）`)}
+      ${tires.length?`<div style="overflow:auto;"><table class="list"><thead><tr><th>実施日</th><th>作業</th><th>実施者</th><th>整備管理者</th><th>増し締め日</th><th>実施者</th><th>整備管理者</th><th>走行距離</th><th>備考</th></tr></thead><tbody>${tireRows}</tbody></table></div>`:'<p class="muted" style="padding:14px;">記録がありません。</p>'}
+    </div>
+    ${others.length?`<div class="panel" style="padding:0;overflow:hidden;">
+      ${hd(`その他の書き込み（${others.length}件）`)}
+      <div style="overflow:auto;"><table class="list"><thead><tr><th>項目</th><th>内容</th><th>元の用紙</th></tr></thead><tbody>${otherRows}</tbody></table></div>
+    </div>`:''}
+    <details class="panel" style="padding:0;overflow:hidden;">
+      <summary style="padding:10px 14px;font-weight:700;color:var(--g2);background:#f7faf8;cursor:pointer;">紙の台帳の表紙（年度ごと・${covers.length}枚）</summary>
+      ${covers.length?`<div style="overflow:auto;"><table class="list"><thead><tr><th>年度</th><th>車検有効期間</th><th>書かれていた内容</th><th>定期点検欄</th><th>元の用紙</th></tr></thead><tbody>${coverRows}</tbody></table></div>`:'<p class="muted" style="padding:14px;">まだ読み込んでいません。</p>'}
+    </details>`;
 }
 
 /* ---------- 費用集計 ---------- */

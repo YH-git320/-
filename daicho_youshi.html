@@ -1046,7 +1046,7 @@ async function _fetchAll(path){
 }
 
 /* ===== 車両管理台帳（用紙）ページロジック ===== */
-let LED={}, SV=null;
+let LED={}, SV=null, LMEMO=[], LTIRE=[];
 const MARK={'一致':'','補正':'補正','台帳のみ':'台帳','台帳に記載なし':'追加'};
 function wa(d){ // 'YYYY-MM-DD' → 和暦（R8.2.27）
   if(!d) return ''; const a=String(d).slice(0,10).split('-').map(Number); const y=a[0],m=a[1],dd=a[2];
@@ -1063,6 +1063,8 @@ function e(s){ return escHtml(s==null?'':s); }
 function render(){
   const v=VEHBY[SV]; if(!v){ document.getElementById('sheets').innerHTML=''; return; }
   const L=LED[SV]||{};
+  const memos=LMEMO.filter(x=>x.vehicle_id===SV).sort((a,b)=>String(a.memo_date||'').localeCompare(String(b.memo_date||''))||a.id-b.id);
+  const tires=LTIRE.filter(x=>x.vehicle_id===SV).sort((a,b)=>String(a.work_date||'').localeCompare(String(b.work_date||''))||a.id-b.id);
   const ms=MAINT.filter(m=>m.vehicle_id===SV).sort((a,b)=>String(a.service_date||'9').localeCompare(String(b.service_date||'9'))||a.id-b.id);
   const jib=INS.filter(x=>x.vehicle_id===SV&&x.kind==='自賠責')[0], nin=INS.filter(x=>x.vehicle_id===SV&&x.kind==='任意')[0];
   const ny=document.getElementById('notyet');
@@ -1080,14 +1082,14 @@ function render(){
     <tr><th>使用部署/使用者</th><td colspan="3">${e(L.department||v.current_office_name||'')}</td></tr>
     <tr><th>用途</th><td colspan="3">${e(L.usage)}</td></tr>
     <tr><th>購入・リース年月日</th><td colspan="3">${e(waLong(L.purchase_date))}</td></tr>
-    <tr><th>購入・リース先</th><td colspan="3">${e(L.purchase_from)}</td></tr>
+    <tr><th>購入・リース先</th><td colspan="3">${e(L.purchase_from)}${(L.purchase_contact||L.purchase_tel)?`<div style="font-size:11px;color:#555">担当 ${e(L.purchase_contact)}　TEL ${e(L.purchase_tel)}</div>`:''}</td></tr>
     <tr><th>購入価格</th><td colspan="3">${L.purchase_price?_yen(L.purchase_price)+'円':''}</td></tr>
     <tr><th>リース総額</th><td>${L.lease_total?_yen(L.lease_total)+'円':''}</td><th style="width:16%">月額リース料</th><td>${L.lease_monthly?_yen(L.lease_monthly)+'円':''}</td></tr>
     <tr><th>リース期間</th><td colspan="3">${L.lease_start?`${e(waLong(L.lease_start))} 〜 ${e(waLong(L.lease_end))}`:''}</td></tr>
     <tr><th>車検有効期間</th><td colspan="3">${e(insp)}</td></tr>
-    <tr><th>自賠責保険会社</th><td colspan="3">${insCo(jib,L.jibai_company)}<div style="font-size:11px;color:#555">${e(per(jib))}</div></td></tr>
-    <tr><th>任意保険会社</th><td colspan="3">${insCo(nin,L.nini_company)}<div style="font-size:11px;color:#555">${e(per(nin))}</div></td></tr>
-    <tr><th>備忘記録<div style="font-size:10px">（点検時以外の修理・事故歴など）</div></th><td colspan="3"><div class="memo">${e(L.memo)}</div></td></tr>
+    <tr><th>自賠責保険会社</th><td colspan="3">${insCo(jib,L.jibai_company)}<div style="font-size:11px;color:#555">${e(per(jib))}${(L.jibai_contact||L.jibai_tel||L.jibai_emergency)?`　担当 ${e(L.jibai_contact)}　TEL ${e(L.jibai_tel)}　緊急時 ${e(L.jibai_emergency)}`:''}</div></td></tr>
+    <tr><th>任意保険会社</th><td colspan="3">${insCo(nin,L.nini_company)}<div style="font-size:11px;color:#555">${e(per(nin))}${(L.nini_contact||L.nini_tel||L.nini_emergency)?`　担当 ${e(L.nini_contact)}　TEL ${e(L.nini_tel)}　緊急時 ${e(L.nini_emergency)}`:''}</div></td></tr>
+    <tr><th>備忘記録<div style="font-size:10px">（点検時以外の修理・事故歴など）</div></th><td colspan="3"><div class="memo">${memos.length?`別紙「備忘記録」に${memos.length}件`:''}</div></td></tr>
   </table><div class="foot"><span>印刷日：${e(waLong(_today()))}</span><span>${L.entered_through?'台帳の読み込み：'+e(waLong(L.entered_through)):''}</span></div></section>`;
   const nb=parseInt(document.getElementById('sBlank').value,10)||12;
   const rows=ms.map(m=>`<tr><td class="c">${e(wa(m.service_date))}</td><td class="n">${m.odometer_km?_yen(m.odometer_km)+' km':''}</td><td>${e(m.content||m.category)}${m.vendor?`<span style="font-size:10.5px;color:#555">（${e(m.vendor)}）</span>`:''}</td><td class="n">${m.total_amount!=null?_yen(m.total_amount)+' 円':''}</td><td class="mk">${e(MARK[m.ledger_status]||'')}</td></tr>`).join('');
@@ -1101,7 +1103,27 @@ function render(){
     ${blanks}</tbody></table>
     <div class="legend">照合欄：空欄＝手書き台帳と請求書が一致／補正＝台帳と請求書が違い、請求書に合わせた／台帳＝請求書がなく台帳の記録のみ／追加＝台帳に書かれていなかった請求書。金額は税込。</div>
     <div class="foot"><span>印刷日：${e(waLong(_today()))}</span><span>${ms.length}件</span></div></section>`;
-  document.getElementById('sheets').innerHTML=s1+s2;
+  const nbm=Math.max(8,Math.round(nb/2));
+  const mRows=memos.map(x=>`<tr><td class="c">${e(x.memo_date?wa(x.memo_date):x.date_text)}</td><td>${e(x.content)}${x.note?`<span style="font-size:10px;color:#555">（※${e(x.note)}）</span>`:''}</td></tr>`).join('');
+  const mBlank=Array.from({length:nbm},()=>`<tr class="blank"><td class="c">　年　月　日</td><td></td></tr>`).join('');
+  const s3=`<section class="sheet"><h2>備忘記録（点検時以外の修理・修理日・事故歴など）</h2>
+    <div style="font-size:12px;margin-bottom:6px">${e(v.vehicle_number)}　車台番号 ${e(v.chassis_number)}</div>
+    <table><thead><tr><th style="width:18%">日付</th><th>内容</th></tr></thead>
+    <tbody>${mRows||'<tr><td colspan="2" class="c" style="color:#777">記録がありません</td></tr>'}
+    <tr class="cut"><td colspan="2">▲ ここまでシステム登録済み（${e(waLong(thru))}現在）　▼ これより下は手書きで記入してください</td></tr>
+    ${mBlank}</tbody></table>
+    <div class="foot"><span>印刷日：${e(waLong(_today()))}</span><span>${memos.length}件</span></div></section>`;
+  const tRows=tires.map(x=>`<tr><td class="c">${e(x.work_date?wa(x.work_date):x.work_date_text)}</td><td>${e(x.worker)}</td><td>${e(x.supervisor)}</td><td class="c">${e(x.retorque_date?wa(x.retorque_date):'')}</td><td>${e(x.retorque_worker)}</td><td>${e(x.retorque_supervisor)}</td><td>${x.odometer?_yen(x.odometer)+' km':''}${(x.work_type&&x.work_type!=='タイヤ交換')?' '+e(x.work_type):''}${x.note?' '+e(x.note):''}</td></tr>`).join('');
+  const tBlank=Array.from({length:nbm},()=>`<tr class="blank"><td class="c">　月　日</td><td></td><td></td><td class="c">　月　日</td><td></td><td></td><td></td></tr>`).join('');
+  const s4=`<section class="sheet"><h2>タイヤ交換・増し締め作業 管理一覧表</h2>
+    <div style="font-size:12px;margin-bottom:6px">${e(v.vehicle_number)}　車台番号 ${e(v.chassis_number)}</div>
+    <table><thead><tr><th colspan="3">1. タイヤ交換（脱着）</th><th colspan="3">2. 増し締め</th><th rowspan="2">備考（走行距離など）</th></tr>
+    <tr><th style="width:13%">実施日</th><th style="width:12%">実施者</th><th style="width:12%">整備管理者</th><th style="width:13%">実施日</th><th style="width:12%">実施者</th><th style="width:12%">整備管理者</th></tr></thead>
+    <tbody>${tRows||'<tr><td colspan="7" class="c" style="color:#777">記録がありません</td></tr>'}
+    <tr class="cut"><td colspan="7">▲ ここまでシステム登録済み（${e(waLong(thru))}現在）　▼ これより下は手書きで記入してください</td></tr>
+    ${tBlank}</tbody></table>
+    <div class="foot"><span>印刷日：${e(waLong(_today()))}</span><span>${tires.length}件</span></div></section>`;
+  document.getElementById('sheets').innerHTML=s1+s2+s3+s4;
   const fx=ms.filter(m=>m.ledger_status==='補正'||m.ledger_status==='台帳のみ');
   document.getElementById('fixPanel').style.display=fx.length?'':'none';
   document.getElementById('fixRows').innerHTML=fx.map(m=>`<tr><td style="white-space:nowrap">${e(wa(m.service_date))}</td><td>${e(m.content||m.category)}</td><td>${m.ledger_status==='台帳のみ'?'台帳だけにある記録（請求書なし）':e(m.ledger_note||'')}</td></tr>`).join('');
@@ -1117,6 +1139,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     MAINT = await _fetchAll('vehicle_maintenance?select=id,vehicle_id,service_date,category,odometer_km,content,vendor,total_amount,ledger_status,ledger_note&order=service_date,id');
     INS   = await _fetchAll('vehicle_insurance?select=*&order=end_date.desc,id.desc');
     (await _fetchAll('vehicle_ledger?select=*')).forEach(l=>LED[l.vehicle_id]=l);
+    try{ LMEMO = await _fetchAll('vehicle_ledger_memos?select=*&order=id'); }catch(e){ LMEMO=[]; }
+    try{ LTIRE = await _fetchAll('vehicle_tire_work?select=*&order=id'); }catch(e){ LTIRE=[]; }
     const done=VEH.filter(v=>LED[v.id]), rest=VEH.filter(v=>!LED[v.id]&&v.active!==false);
     const sel=document.getElementById('sVeh');
     sel.innerHTML='<optgroup label="台帳を読み込み済み">'+done.map(v=>`<option value="${v.id}">${escHtml(v.vehicle_number)}</option>`).join('')+'</optgroup><optgroup label="まだ読み込んでいない車両">'+rest.map(v=>`<option value="${v.id}">${escHtml(v.vehicle_number)}</option>`).join('')+'</optgroup>';
