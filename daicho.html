@@ -62,6 +62,7 @@ table.list tr:hover td{background:#f7faf8;}
 .fld .s{flex:0 0 130px;min-width:110px;}
 .grp{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px;background:#fbfdfb;}
 .grp .gt{font-size:12px;font-weight:700;color:var(--g2);margin-bottom:8px;}
+th.sortable{cursor:pointer;user-select:none;}th.sortable:hover{text-decoration:underline;}
 </style>
 </head>
 <body>
@@ -1267,8 +1268,8 @@ function dRenderList(){
 
   document.getElementById('dListArea').innerHTML = list.length
     ? `<table class="list"><thead><tr>
-        <th>車番 ／ 車種・許可・車庫</th><th>車検満了</th><th>自賠責</th><th>任意保険</th>
-        <th>記録</th><th>最終整備</th><th>費用累計</th></tr></thead><tbody>${rows}</tbody></table>`
+        <th class="sortable" data-sort="" title="クリックで並べ替え">車番 ／ 車種・許可・車庫${so===''?' ▲':''}</th><th class="sortable" data-sort="insp" title="クリックで並べ替え">車検満了${so==='insp'?' ▲':''}</th><th class="sortable" data-sort="jibai" title="クリックで並べ替え">自賠責${so==='jibai'?' ▲':''}</th><th class="sortable" data-sort="nini" title="クリックで並べ替え">任意保険${so==='nini'?' ▲':''}</th>
+        <th class="sortable" data-sort="cnt" title="クリックで並べ替え">記録${so==='cnt'?' ▲':''}</th><th class="sortable" data-sort="last" title="クリックで並べ替え">最終整備${so==='last'?' ▲':''}</th><th class="sortable" data-sort="sum" title="クリックで並べ替え">費用累計${so==='sum'?' ▲':''}</th></tr></thead><tbody>${rows}</tbody></table>`
     : '<p class="muted" style="padding:16px;">該当車両なし</p>';
 }
 function dGo(vid){ CURV=vid; document.getElementById('dVehicle').value=String(vid); dSetTab('detail'); }
@@ -1608,6 +1609,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('dPermit').addEventListener('change', dRender);
   document.getElementById('dActive').addEventListener('change', dRender);
   document.getElementById('dSort').addEventListener('change', dRender);
+  document.addEventListener('click', ev=>{ const th=ev.target.closest('th.sortable'); if(!th) return;
+    const sel=document.getElementById('dSort'); sel.value=th.dataset.sort; dRender(); });
   document.getElementById('dVehicle').addEventListener('change', e=>{ CURV=parseInt(e.target.value,10); dRender(); });
   document.getElementById('dYear').addEventListener('change', dRender);
   document.getElementById('dPStart').addEventListener('change', dRenderPermit);
