@@ -120,6 +120,22 @@ th.sortable{cursor:pointer;user-select:none;}th.sortable:hover{text-decoration:u
       <div class="muted" style="font-size:11px;margin-top:6px;">
         車検満了日・保険期限は<b class="tag warn">期限切れ</b>／<b class="tag soon">60日以内</b>で警告します。車番をクリックすると台帳が開きます。
       </div>
+      <details id="dPrintBox" style="margin-top:10px;border-top:1px dashed var(--line);padding-top:8px;">
+        <summary style="cursor:pointer;font-weight:700;font-size:13px;">🖨 一覧を印刷する（A4・A3）</summary>
+        <div class="muted" style="font-size:12px;margin:6px 0;">印刷したい項目に印を付けて「印刷」を押してください。いまの絞り込みと並び順のまま印刷します。</div>
+        <div id="dPrintCols" style="display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;"></div>
+        <div class="row" style="margin-top:8px;align-items:center;gap:8px;">
+          <select id="dPrintPaper" style="width:auto;">
+            <option value="A4 landscape">A4 横</option>
+            <option value="A4 portrait">A4 縦</option>
+            <option value="A3 landscape">A3 横</option>
+            <option value="A3 portrait">A3 縦</option>
+          </select>
+          <button type="button" class="mini" onclick="dPrintColsAll(true)" style="width:auto;">すべて選ぶ</button>
+          <button type="button" class="mini" onclick="dPrintColsAll(false)" style="width:auto;">すべて外す</button>
+          <button type="button" class="primary" onclick="dPrintList()" style="width:auto;">🖨 印刷</button>
+        </div>
+      </details>
     </div>
     <div id="dListArea" style="overflow:auto;max-height:70vh;border:1px solid var(--line);border-radius:8px;background:#fff;"></div>
   </div>
@@ -1295,6 +1311,7 @@ function dRenderList(){
     if(cmp) list.sort(cmp);
   }
 
+  DLIST=list; dPrintColsInit();
   const rows=list.map(v=>{
     const ms=_maintOf(v.id);
     const last=ms.find(m=>m.service_date);
@@ -1317,6 +1334,81 @@ function dRenderList(){
         <th class="sortable" data-sort="" title="クリックで並べ替え">車番 ／ 車種・許可・車庫${so===''?' ▲':''}</th><th class="sortable" data-sort="insp" title="クリックで並べ替え">車検満了${so==='insp'?' ▲':''}</th><th class="sortable" data-sort="jibai" title="クリックで並べ替え">自賠責${so==='jibai'?' ▲':''}</th><th class="sortable" data-sort="nini" title="クリックで並べ替え">任意保険${so==='nini'?' ▲':''}</th>
         <th class="sortable" data-sort="cnt" title="クリックで並べ替え">記録${so==='cnt'?' ▲':''}</th><th class="sortable" data-sort="last" title="クリックで並べ替え">最終整備${so==='last'?' ▲':''}</th><th class="sortable" data-sort="sum" title="クリックで並べ替え">費用累計${so==='sum'?' ▲':''}</th></tr></thead><tbody>${rows}</tbody></table>`
     : '<p class="muted" style="padding:16px;">該当車両なし</p>';
+}
+/* ---------- 車両一覧の印刷 ---------- */
+let DLIST=[];
+const D_PRINT_COLS=[
+  ['no','車番',1,v=>v.vehicle_number||''],
+  ['old','旧車番',1,v=>_oldNums(v.id).join('、')],
+  ['model','車種',1,v=>v.vehicle_model||''],
+  ['cap','定員',0,v=>v.capacity?v.capacity+'名':''],
+  ['permit','許可',1,v=>v.permit_type||''],
+  ['office','車庫',1,v=>v.current_office_name||''],
+  ['chassis','車台番号',0,v=>v.chassis_number||''],
+  ['first','初度登録',0,v=>v.first_registration_date||''],
+  ['owner','所有者',0,v=>v.owner||''],
+  ['insp','車検満了',1,v=>_limitTxt(v.inspection_expiry_date)],
+  ['jibai','自賠責',1,v=>{const j=_latestIns(v.id,'自賠責');return j?_limitTxt(j.end_date):'未登録';}],
+  ['nini','任意保険',1,v=>{const n=_latestIns(v.id,'任意');return n?_limitTxt(n.end_date):'未登録';}],
+  ['cnt','記録',1,v=>{const n=_maintOf(v.id).length;return n?n+'件':'';},'num'],
+  ['last','最終整備',1,v=>{const m=_maintOf(v.id).find(x=>x.service_date);return m?m.service_date+'（'+(m.category||'')+'）':'';}],
+  ['sum','費用累計',1,v=>{const t=_maintOf(v.id).reduce((a,m)=>a+(m.total_amount||0),0);return t?_yen(t)+'円':'';},'num']
+];
+function _limitTxt(d){ if(!d) return '未設定'; const n=_daysTo(d); return d+(n<0?' ［期限切れ］':n<=60?' ［あと'+n+'日］':''); }
+function _printPref(){ try{ return JSON.parse(localStorage.getItem('daicho_print_cols')||'null'); }catch(e){ return null; } }
+function dPrintColsInit(){
+  const box=document.getElementById('dPrintCols'); if(!box||box.dataset.done) return;
+  const pref=_printPref();
+  box.innerHTML=D_PRINT_COLS.map(c=>{
+    const on=pref&&pref.cols?pref.cols.includes(c[0]):!!c[2];
+    return `<label style="display:flex;align-items:center;gap:4px;white-space:nowrap;"><input type="checkbox" value="${c[0]}" ${on?'checked':''} style="width:auto;"> ${escHtml(c[1])}</label>`;
+  }).join('');
+  if(pref&&pref.paper){ const sel=document.getElementById('dPrintPaper'); if([...sel.options].some(o=>o.value===pref.paper)) sel.value=pref.paper; }
+  box.dataset.done='1';
+}
+function dPrintColsAll(on){ document.querySelectorAll('#dPrintCols input').forEach(i=>i.checked=on); }
+function dPrintList(){
+  const keys=[...document.querySelectorAll('#dPrintCols input:checked')].map(i=>i.value);
+  if(!keys.length){ alert('印刷する項目を1つ以上選んでください。'); return; }
+  if(!DLIST.length){ alert('印刷する車両がありません。'); return; }
+  const paper=document.getElementById('dPrintPaper').value;
+  try{ localStorage.setItem('daicho_print_cols',JSON.stringify({cols:keys,paper})); }catch(e){}
+  const cols=D_PRINT_COLS.filter(c=>keys.includes(c[0]));
+  const big=paper.startsWith('A3'), wide=paper.includes('landscape');
+  const fs = (big?11:9.5) + (wide?0.5:0) - Math.max(0,cols.length-8)*0.4;
+  const conds=[];
+  const q=(document.getElementById('dFilter').value||'').trim(); if(q) conds.push('しぼり込み「'+q+'」');
+  const pm=document.getElementById('dPermit').value; if(pm) conds.push('許可：'+pm);
+  conds.push(document.getElementById('dActive').checked?'稼働中のみ':'稼働していない車両も含む');
+  const so=document.getElementById('dSort'); conds.push(so.options[so.selectedIndex].text);
+  const now=new Date(); const ds=now.getFullYear()+'年'+(now.getMonth()+1)+'月'+now.getDate()+'日';
+  const head=cols.map(c=>`<th>${escHtml(c[1])}</th>`).join('');
+  const body=DLIST.map((v,i)=>'<tr><td class="num">'+(i+1)+'</td>'+cols.map(c=>{
+    const t=String(c[3](v)??''); const cls=(c[4]||'')+(/期限切れ/.test(t)?' warn':/［あと/.test(t)?' soon':'');
+    return `<td class="${cls.trim()}">${escHtml(t)}</td>`; }).join('')+'</tr>').join('');
+  const html=`<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><title>車両一覧</title><style>
+@page{size:${paper};margin:10mm;}
+*{box-sizing:border-box;}
+body{font-family:'Noto Sans JP','BIZ UDPGothic','Yu Gothic','游ゴシック','Hiragino Kaku Gothic ProN','Meiryo',sans-serif;color:#222;margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+h1{font-size:${fs+5}pt;margin:0 0 2mm;} .meta{font-size:${fs-0.5}pt;color:#555;margin-bottom:3mm;display:flex;justify-content:space-between;gap:8mm;}
+table{width:100%;border-collapse:collapse;font-size:${fs}pt;} thead{display:table-header-group;} tr{page-break-inside:avoid;}
+th,td{border:0.3mm solid #888;padding:1.2mm 1.6mm;vertical-align:top;text-align:left;}
+th{background:#e4ede6;font-weight:700;white-space:nowrap;} td.num{text-align:right;white-space:nowrap;}
+td.warn{background:#f8d7d7;font-weight:700;} td.soon{background:#fdf0c8;}
+tbody tr:nth-child(even) td:not(.warn):not(.soon){background:#f7f9f7;}
+</style></head><body>
+<h1>車両一覧</h1>
+<div class="meta"><span>${escHtml(conds.join('　／　'))}　（${DLIST.length}台）</span><span>${ds} 印刷　株式会社高尾輸送サービス</span></div>
+<table><thead><tr><th>No.</th>${head}</tr></thead><tbody>${body}</tbody></table>
+<div class="meta" style="margin-top:2mm;"><span>［期限切れ］は期限を過ぎたもの、［あと○日］は60日以内のものです。</span></div>
+</body></html>`;
+  let f=document.getElementById('dPrintFrame');
+  if(f) f.remove();
+  f=document.createElement('iframe'); f.id='dPrintFrame';
+  f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
+  document.body.appendChild(f);
+  const d=f.contentWindow.document; d.open(); d.write(html); d.close();
+  setTimeout(()=>{ try{ f.contentWindow.focus(); f.contentWindow.print(); }catch(e){ alert('印刷画面を開けませんでした：'+e.message); } }, 400);
 }
 function dGo(vid){ CURV=vid; document.getElementById('dVehicle').value=String(vid); dSetTab('detail'); }
 
