@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>【見本】月間の配置 — 高尾輸送サービス</title>
+<link rel="apple-touch-icon" href="takao-icon-v6.png">
+<style>
+:root{--g:#4d7a5e;--g2:#2d4a38;--bg:#f5f8f4;--line:#e0e6e0;}
+*{box-sizing:border-box;}
+body{margin:0;font-family:'Noto Sans JP','Hiragino Kaku Gothic Pro','Meiryo',sans-serif;background:var(--bg);color:#2d3b35;}
+header{background:#fff;border-bottom:1px solid var(--line);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;}
+header .brand{font-size:16px;font-weight:700;color:var(--g2);}
+header nav a{color:var(--g);text-decoration:none;font-size:13px;margin-right:12px;}
+main{max-width:840px;margin:0 auto;padding:16px;}
+h1{font-size:19px;color:var(--g2);margin:0 0 4px;}
+.sub{font-size:13px;color:#6b7d72;margin:0 0 16px;line-height:1.6;}
+.panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px;}
+label.fld{display:block;font-size:13px;color:#6b7d72;margin-bottom:5px;}
+select,input{font-family:inherit;font-size:15px;padding:9px 10px;border:1px solid #c9d3cc;border-radius:8px;background:#fff;color:#2d3b35;}
+select,input[type=text]{width:100%;}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+button{font-family:inherit;font-size:14px;padding:9px 14px;border:1px solid var(--g);background:#fff;color:var(--g);border-radius:8px;cursor:pointer;}
+button.primary{background:var(--g);color:#fff;}
+button.mini{font-size:12px;padding:6px 10px;}
+button.link{border:none;background:none;color:#8a9a90;padding:4px 6px;}
+.courseCard{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px;background:#fff;}
+.courseHead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;}
+.courseTitle{font-size:16px;font-weight:700;color:var(--g2);}
+.prefHead{font-size:15px;color:var(--g2);margin:18px 0 8px;padding:4px 0 4px 10px;border-left:4px solid var(--g);}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;}
+.tab{font-size:13px;padding:7px 11px;border:1px solid #c9d3cc;border-radius:8px;background:#fff;color:#6b7d72;cursor:pointer;}
+.tab.active{border:2px solid var(--g);color:var(--g2);background:#eef4ef;font-weight:700;}
+.seg{border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:8px;background:#fbfdfb;}
+.seg .line{display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap;}
+.seg .mode{min-width:100px;width:auto;}
+.seg .st{flex:1;min-width:110px;}
+.arrow{color:#9bb0a3;font-size:16px;}
+.total{display:flex;justify-content:space-between;align-items:center;padding-top:10px;margin-top:4px;border-top:1px solid var(--line);}
+.total .amt{font-size:18px;font-weight:700;color:var(--g2);}
+.muted{color:#9bb0a3;font-size:12px;}
+#status{font-size:13px;padding:9px 12px;border-radius:8px;margin-bottom:12px;display:none;}
+#status.ok{display:block;background:#eef7ef;color:#2f7d32;border:1px solid #bfe3c0;}
+#status.err{display:block;background:#fdeceb;color:#b5453a;border:1px solid #f3c3bf;}
+main{max-width:1500px;}
+.panel{padding:12px 16px;}
+.demo{background:#fff3cd;border:1px solid #e6cf8a;border-radius:6px;padding:2px 10px;font-size:12.5px}
+main{padding:16px 20px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-bottom:12px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+button,select{font:inherit}
+button{border:1px solid var(--line);background:#fff;color:var(--g2);border-radius:8px;padding:7px 14px;cursor:pointer}
+button.p{background:var(--g);border-color:var(--g);color:#fff;font-weight:700}
+button:focus-visible,td:focus-visible,select:focus-visible{outline:3px solid #8ec31f;outline-offset:1px}
+.tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.tabs button[aria-selected=true]{background:#eaf3ec;border:2px solid var(--g);font-weight:700}
+.num{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.bad{color:#b3261e}.mut{color:#5f7067;font-size:12.5px}
+.wrap{overflow:auto;max-height:72vh;border:1px solid var(--line);border-radius:10px;background:#fff}
+table{border-collapse:separate;border-spacing:0;font-size:12.5px}
+th,td{border-right:1px solid #e2ede6;border-bottom:1px solid #e2ede6;padding:4px 6px;white-space:nowrap;text-align:center}
+thead th{position:sticky;top:0;background:#eef4ef;z-index:2}
+.nm{position:sticky;left:0;background:#fff;text-align:left;z-index:1;min-width:150px;font-weight:700}
+thead .nm{z-index:3;background:#eef4ef}
+.sat{background:#ddebf7!important}.sun{background:#fbe0e0!important}
+td.c{cursor:pointer;min-width:84px;text-align:left}td.c:hover{background:#f0f7f1}
+.s{font-size:10.5px;color:#5a7a65;font-weight:700;margin-right:3px}
+.none{color:#b3261e;font-weight:700}.warn{background:#fde7e4;color:#8c1d18;border-radius:4px;padding:0 3px}
+.ov{position:fixed;inset:0;background:rgba(20,35,27,.45);display:flex;align-items:center;justify-content:center;padding:14px;z-index:20}
+.box{background:#fff;border-radius:14px;max-width:780px;width:100%;max-height:92vh;overflow:auto;padding:18px 20px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px}
+.grp{margin:10px 0 4px;font-weight:700;font-size:13px}
+.pick{display:flex;flex-wrap:wrap;gap:6px}
+.pick button{padding:5px 10px;font-size:13px}.pick button[aria-pressed=true]{background:var(--g);color:#fff;border-color:var(--g);font-weight:700}
+.pick .x{border-color:#e0a59f;color:#8c1d18}.pick .t{border-style:dashed}
+.pick button[disabled]{background:#f1f1ef;color:#6d6d6d;cursor:not-allowed}
+.ng{background:#fff6f5;border-color:#e8b9b4}
+ul{margin:6px 0 0;padding-left:20px}
+@media print{header,.tabs,.np{display:none!important}body{background:#fff}main{padding:0}.wrap{max-height:none;overflow:visible;border:0}.panel{border:0;padding:0}th,td{font-size:8px;padding:1px 2px;border:1px solid #999;min-width:0!important}.nm{min-width:60px;position:static}thead th{position:static}@page{size:A3 landscape;margin:8mm}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+
+.steps{display:grid;gap:10px;margin:0;padding:0;list-style:none;}
+.steps li{border:1px solid var(--line);border-radius:10px;padding:10px 12px;}
+.steps .do{color:#5f7067;font-size:13px;margin:2px 0 8px;}
+.opt{display:flex;flex-wrap:wrap;gap:8px;}
+.opt label{border:1px solid #c9d3cc;border-radius:8px;padding:8px 12px;cursor:pointer;display:flex;gap:6px;align-items:center;min-height:42px;}
+.opt input{width:auto;margin:0;}.opt label:has(input:checked){background:#eaf3ec;border-color:var(--g);font-weight:700;}
+.q{margin:16px 0 6px;font-weight:700;}
+textarea{width:100%;min-height:84px;font:inherit;padding:10px;border:1px solid #c9d3cc;border-radius:8px;}
+.past{border-top:1px solid var(--line);padding:10px 0;font-size:13.5px;line-height:1.8;}
+#v .wrap{max-height:62vh;}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">👥 月間の配置 <span class="demo">見本</span></div>
+  <nav><a href="index.html">ホーム</a><a href="haichi.html">配置管理（本番）</a><a href="kibou_kanri.html">シフト希望</a></nav>
+</header>
+<main>
+  <h1 class="np">月間の配置を決める画面の見本</h1>
+  <p class="sub np">シフト希望を見ながら1か月の配置を決めて、そのまま月間予定表を出す画面の案です。<b>お名前とコースは架空で、何を押しても保存されません。</b>自由に試してください。下の「ご意見」から感想を送れます。</p>
+  <div class="tabs" role="tablist"><button role="tab" data-t="c">コース別</button><button role="tab" data-t="p">人別</button><button role="tab" data-t="o">表を出す</button><a href="#iken" style="margin-left:auto;align-self:center;color:var(--g);font-weight:700;">ご意見を書く ↓</a></div>
+  <div id="v"></div>
+  <section class="panel np" id="iken" style="margin-top:20px;">
+    <h2 style="font-size:17px;margin:0 0 4px;color:var(--g2);">ご意見</h2>
+    <p class="mut" style="margin:0 0 12px;">全部に答えなくて構いません。書きかけは、このパソコンに残ります。何回でも送れます。</p>
+    <div class="q" style="margin-top:0;">1. 次のことを試して、どうだったかを選んでください</div>
+    <ol class="steps" id="steps"></ol>
+    <div class="q" id="q2">2. 今のExcelの月間予定表の代わりになりそうですか</div>
+    <div class="opt" id="all" role="radiogroup" aria-labelledby="q2"></div>
+    <label class="q" for="t1" style="display:block;">3. 迷った所、押しにくかった所</label><textarea id="t1" maxlength="3000"></textarea>
+    <label class="q" for="t2" style="display:block;">4. 今のExcelではできていて、この画面ではできないこと</label><textarea id="t2" maxlength="3000"></textarea>
+    <label class="q" for="t3" style="display:block;">5. ほかに、こうしてほしいこと</label><textarea id="t3" maxlength="3000"></textarea>
+    <div class="row" style="margin-top:14px;"><button class="p" id="send">八重樫さんにメールで送る</button><span id="status" role="status" style="margin:0;"></span></div>
+    <div id="past" style="margin-top:16px;"></div>
+  </section>
+</main>
+<div id="m"></div>
+<script>
+// ===== 高尾輸送サービス 管理システム 共通認証モジュール =====
+// initAuth(['admin', 'staff'])  → 管理者・事務員どちらも可
+// initAuth(['admin'])           → 管理者のみ
+
+const AUTH_URL  = 'https://wxdyqkyqtizhtkwtpvru.supabase.co/auth/v1';
+const REST_URL  = 'https://wxdyqkyqtizhtkwtpvru.supabase.co/rest/v1';
+
+/* 🔴 権限の案内（2026-08-27 八重樫さん）。正本：業務管理システム_マスタ連動の原則
+
+   > 権限では「指示のもとで編集する」と「自分で判断して編集する」を区別できません。
+   > 区別できるのは「書けるか」「記録が残るか」「戻せるか」の3つだけです。（2026-08-27）
+
+   ⚠️ ここは案内だけ。守っているのはデータベース側（RLS と RPC）。
+      画面の判定だけに頼らない（画面は書き換えられる）。
+   ⚠️ 権限が分からないときは止めない。止めるのはサーバーの役目。
+      ここで止めると「通信できないだけ」で仕事が止まる。 */
+const PAGE_PERM = { key: null, what: '見本' };   // ログインしていれば見られる。保存する配置は無い
+let MYPERM = null;
+async function permLoad(){
+  if (MYPERM) return MYPERM;
+  try {
+    const r = await fetch(`${REST_URL}/rpc/my_permissions`, { method:'POST', headers:getH(), body:'{}' });
+    MYPERM = r.ok ? (await r.json() || []) : [];
+  } catch(e){ MYPERM = []; }
+  return MYPERM;
+}
+function permHas(key){
+  if (!MYPERM || !MYPERM.length) return true;   // 分からないときは止めない
+  const p = MYPERM.find(x => x.key === key);
+  return p ? !!p.allowed : true;
+}
+function permLabel(key){
+  const p = (MYPERM||[]).find(x => x.key === key);
+  return p ? p.label : key;
+}
+/** 変更できないときに、画面の上に帯を出す（押す前に分かるように） */
+async function permGuard(){
+  if (!PAGE_PERM.key) return true;
+  await permLoad();
+  const keys = Array.isArray(PAGE_PERM.key) ? PAGE_PERM.key : [PAGE_PERM.key];
+  if (keys.some(permHas)) return true;
+  const names = keys.map(permLabel).join('・');
+  const d = document.createElement('div');
+  d.style.cssText = 'position:sticky;top:0;z-index:9999;background:#fdf2f2;border-bottom:2px solid #e0a9a2;'
+    + 'color:#8c3b30;padding:10px 16px;font-size:13.5px;line-height:1.85;';
+  d.innerHTML = '⚠️ <b>' + PAGE_PERM.what + 'を変更する権限がありません。</b>'
+    + 'この画面の内容は表示されません。<br>'
+    + '<span style="font-size:12.5px;">必要でしたら、権限をお持ちの方に「' + names + '」を付けてもらってください。</span>';
+  document.body.insertBefore(d, document.body.firstChild);
+  return false;
+}
+/** サーバーから返る英語のエラーを、何の権限が足りないかに言い換える */
+const _PERM_TBL = {
+  bicycle_parkings:'駐輪場', bicycle_parking_rates:'駐輪場の料金',
+  staff_parking_uses:'駐輪場の取り決め',
+  course_schedule_calendar:'月間予定', permits:'営業許可', vehicles:'車両台帳',
+  vehicle_assignments:'車両の割り当て', commute_routes:'通勤経路', courses:'コース',
+  job_types:'業務マスタ', employee_job_types:'業務マスタ', offices:'営業所',
+  duties:'便のその日だけの変更', duty_skips:'便のその日だけの変更',
+  duty_crew:'配置', assignments:'配置（添乗員）', duty_stop_orders:'バス停への指示',
+  course_schedule_forms:'運行時程マスタ', course_locations:'運行時程マスタ',
+  course_route_points:'運行時程マスタ', course_transfer_points:'運行時程マスタ',
+  course_phase_settings:'運行時程マスタ', course_timetable_versions:'運行時程マスタ',
+  course_scenarios:'運行時程マスタ'
+};
+function permMsg(t){
+  const s = String(t == null ? '' : t);
+  const m = /row-level security policy for table "([a-z_]+)"/.exec(s);
+  if (!m) return t;
+  const n = _PERM_TBL[m[1]] || m[1];
+  return '「' + n + '」を変更する権限がありません。権限をお持ちの方にご相談ください。';
+}
+window.addEventListener('DOMContentLoaded', function(){ permGuard(); });
+
+const ANON_KEY  = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Ind4ZHlxa3lxdGl6aHRrd3RwdnJ1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM4NzYxODEsImV4cCI6MjA5OTQ1MjE4MX0.yVbClXBk2JVeglevsBLY5sH2_m2ybCf71u4i_YYWyHE';
+
+const ROLE_LABEL = { super_admin: '権限付与者', admin: 'システム管理者', operator: '担当者', staff: '事務員' };
+
+/* ===================== セッション管理 ===================== */
+
+/* ---- ログインを、このパソコンに一定時間だけ覚える（2026-11-03）----
+   目的：メールのリンクを別のタブで開いても、ログインし直さなくてよいようにする。
+   ・覚えるのは、二段階認証まで終えたログインだけ（パスワードだけの途中の状態は覚えない）
+   ・12時間たつと自動で消える。ログアウトすると、すぐ消える */
+const _REMEMBER_KEY = 'takao_remember';
+const _REMEMBER_HOURS = 12;
+function _jwtAal(tok){
+  try{ const p = String(tok).split('.')[1].replace(/-/g,'+').replace(/_/g,'/'); return JSON.parse(decodeURIComponent(escape(atob(p)))).aal || ''; }catch(e){ return ''; }
+}
+function _readRemembered(){
+  try{
+    const r = JSON.parse(localStorage.getItem(_REMEMBER_KEY) || 'null');
+    if(!r || !r.session || !r.until) return null;
+    if(Date.now() > r.until){ localStorage.removeItem(_REMEMBER_KEY); return null; }
+    return r;
+  }catch(e){ return null; }
+}
+function _rememberSession(session, fresh){
+  try{
+    if(_jwtAal(session.access_token) !== 'aal2') return;
+    const cur = _readRemembered();
+    // 期限は、ログインしたときから数える。トークンの更新では延ばさない
+    const until = (!fresh && cur && cur.session.user_id === session.user_id) ? cur.until : Date.now() + _REMEMBER_HOURS * 3600 * 1000;
+    localStorage.setItem(_REMEMBER_KEY, JSON.stringify({ session, until }));
+  }catch(e){}
+}
+function _forgetRemembered(){ try{ localStorage.removeItem(_REMEMBER_KEY); }catch(e){} }
+// 別のタブでログアウトした（または12時間たった）ときは、このタブもログアウトする
+window.addEventListener('storage', e => {
+  if(e.key !== _REMEMBER_KEY || e.newValue !== null) return;
+  if(sessionStorage.getItem('takao_session')){
+    _clearSession();
+    if(!/login\.html/.test(location.pathname)) location.href = 'login.html';
+  }
+});
+
+function _saveSession(data, fresh) {
+  const session = {
+    access_token:  data.access_token,
+    refresh_token: data.refresh_token,
+    expires_at:    data.expires_at || (Math.floor(Date.now() / 1000) + (data.expires_in || 3600)),
+    user_id:       data.user?.id || data.user_id,
+    email:         data.user?.email || data.email,
+  };
+  sessionStorage.setItem('takao_session', JSON.stringify(session));
+  _rememberSession(session, fresh);
+  return session;
+}
+
+function _getSession() {
+  try {
+    let s = null;
+    try { s = JSON.parse(sessionStorage.getItem('takao_session')); } catch(e) {}
+    const r = _readRemembered();
+    // このタブにログインが無いときは、覚えているログインを使う。別のタブが更新した新しいものがあれば、そちらを使う
+    if (r && (!s || (r.session.user_id === s.user_id && (r.session.expires_at || 0) > (s.expires_at || 0)))) {
+      s = r.session;
+      sessionStorage.setItem('takao_session', JSON.stringify(s));
+    }
+    return s;
+  } catch { return null; }
+}
+try { _getSession(); } catch(e) {}   // ページの読み込みの最初に、覚えているログインをこのタブへ写す
+
+function _clearSession() {
+  sessionStorage.removeItem('takao_session');
+  sessionStorage.removeItem('takao_role');
+  sessionStorage.removeItem('takao_name');
+  sessionStorage.removeItem('takao_permissions');
+  sessionStorage.removeItem('takao_mfa_enforced');
+}
+
+// refresh_token でアクセストークンを更新する（成功=true）。長時間開いても保存が切れないように使う
+async function refreshSession() {
+  const s = _getSession();
+  if (!s || !s.refresh_token) return false;
+  try {
+    const res = await fetch(`${AUTH_URL}/token?grant_type=refresh_token`, {
+      method: 'POST',
+      headers: { 'apikey': ANON_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refresh_token: s.refresh_token })
+    });
+    if (!res.ok) return false;
+    const data = await res.json();
+    if (!data || !data.access_token) return false;
+    _saveSession(data);
+    return true;
+  } catch { return false; }
+}
+// 期限が近い/切れていれば先に更新
+async function ensureFreshToken() {
+  const s = _getSession();
+  if (s && s.expires_at && (s.expires_at - 60) < Math.floor(Date.now() / 1000)) {
+    await refreshSession();
+  }
+}
+
+function getPermissions() {
+  try { return JSON.parse(sessionStorage.getItem('takao_permissions')) || {}; }
+  catch { return {}; }
+}
+
+function isMfaEnforced() {
+  return sessionStorage.getItem('takao_mfa_enforced') === 'true';
+}
+
+function _isExpired(session) {
+  if (!session?.expires_at) return true;
+  return Math.floor(Date.now() / 1000) > session.expires_at - 60;
+}
+
+function _authHeaders(token) {
+  return {
+    'Content-Type': 'application/json',
+    'apikey': ANON_KEY,
+    'Authorization': `Bearer ${token || ANON_KEY}`
+  };
+}
+
+/* ===================== Supabase Auth API ===================== */
+
+async function _refresh(session) {
+  try {
+    const res = await fetch(`${AUTH_URL}/token?grant_type=refresh_token`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'apikey': ANON_KEY },
+      body: JSON.stringify({ refresh_token: session.refresh_token }),
+    });
+    if (!res.ok) return null;
+    return _saveSession(await res.json());
+  } catch { return null; }
+}
+
+function _uidFromToken(tok){
+  // ログインの証明（トークン）から、自分のユーザーIDを取り出す。取り出せないときは空（→ 行が1つも返らず、権限なしになる）
+  try{ const p = String(tok).split('.')[1].replace(/-/g,'+').replace(/_/g,'/'); return JSON.parse(decodeURIComponent(escape(atob(p)))).sub || ''; }catch(e){ return ''; }
+}
+
+async function _getRole(accessToken) {
+  const cached = sessionStorage.getItem('takao_role');
+  if (cached) return cached;
+  try {
+    const uid = _uidFromToken(accessToken);
+    const res = await fetch(`${REST_URL}/user_roles?select=role,display_name,permissions,mfa_enforced&user_id=eq.${encodeURIComponent(uid)}`, {
+      headers: { 'apikey': ANON_KEY, 'Authorization': `Bearer ${accessToken}` },
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    const row = data[0];
+    if (!row) return null;
+    sessionStorage.setItem('takao_role', row.role);
+    if (row.display_name) sessionStorage.setItem('takao_name', row.display_name);
+    if (row.permissions) sessionStorage.setItem('takao_permissions', JSON.stringify(row.permissions));
+    if (row.mfa_enforced != null) sessionStorage.setItem('takao_mfa_enforced', String(row.mfa_enforced));
+    return row.role;
+  } catch { return null; }
+}
+
+/* ===================== 公開 API ===================== */
+
+/**
+ * ログアウト
+ */
+async function signOut() {
+  const session = _getSession();
+  if (session?.access_token) {
+    fetch(`${AUTH_URL}/logout`, {
+      method: 'POST',
+      headers: { 'apikey': ANON_KEY, 'Authorization': `Bearer ${session.access_token}` },
+    }).catch(() => {});
+  }
+  _forgetRemembered();
+  _clearSession();
+  window.location.href = 'login.html';
+}
+
+/**
+ * パスワード変更（ログイン中のユーザー自身）
+ */
+async function changePassword(newPassword) {
+  const session = _getSession();
+  if (!session?.access_token) return { ok: false, error: 'セッションが無効です' };
+  try {
+    const res = await fetch(`${AUTH_URL}/user`, {
+      method: 'PUT',
+      headers: _authHeaders(session.access_token),
+      body: JSON.stringify({ password: newPassword })
+    });
+    if (res.ok) return { ok: true };
+    const d = await res.json();
+    return { ok: false, error: d.msg || d.message || 'パスワード変更に失敗しました' };
+  } catch (e) {
+    return { ok: false, error: 'ネットワークエラー: ' + e.message };
+  }
+}
+
+/**
+ * TOTP登録開始（QRコードURIを返す）
+ */
+async function enrollTotp() {
+  let session = _getSession();
+  if (!session?.access_token) return { ok: false, error: 'セッションが無効です' };
+
+  // セッションの有効期限が近い場合はリフレッシュ
+  if (_isExpired(session)) {
+    session = await _refresh(session);
+    if (!session) return { ok: false, error: 'セッションの更新に失敗しました。再ログインしてください。' };
+  }
+
+  try {
+    // 未確認（unverified）のTOTPファクターのみ削除（確認済みのものは絶対に削除しない）
+    const listRes = await fetch(`${AUTH_URL}/factors`, {
+      headers: _authHeaders(session.access_token)
+    });
+    if (listRes.ok) {
+      const factors = await listRes.json();
+      if (Array.isArray(factors)) {
+        // 確認済みファクターが既にある場合はエラーを返す
+        const verified = factors.find(f => f.factor_type === 'totp' && f.status === 'verified');
+        if (verified) {
+          return { ok: false, error: '二段階認証はすでに設定済みです。一度「解除する」してから再設定してください。' };
+        }
+        // 未確認ファクターのみ削除
+        for (const f of factors) {
+          if (f.factor_type === 'totp' && f.status === 'unverified') {
+            await fetch(`${AUTH_URL}/factors/${f.id}`, {
+              method: 'DELETE',
+              headers: _authHeaders(session.access_token)
+            });
+          }
+        }
+      }
+    }
+
+    const res = await fetch(`${AUTH_URL}/factors`, {
+      method: 'POST',
+      headers: _authHeaders(session.access_token),
+      body: JSON.stringify({ factor_type: 'totp', friendly_name: '高尾輸送サービス', issuer: '高尾輸送サービス' })
+    });
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      const msg = errData.msg || errData.message || errData.error_description || errData.code || `エラー(${res.status})`;
+      return { ok: false, error: 'QRコードの生成に失敗しました: ' + msg };
+    }
+    const d = await res.json();
+    return { ok: true, factorId: d.id, totpUri: d.totp?.uri, secret: d.totp?.secret };
+  } catch (e) {
+    return { ok: false, error: 'ネットワークエラー: ' + e.message };
+  }
+}
+
+/**
+ * TOTP登録確認（初回コード検証）
+ */
+async function verifyTotpEnrollment(factorId, code) {
+  const session = _getSession();
+  if (!session?.access_token) return { ok: false, error: 'セッションが無効です' };
+  try {
+    const chRes = await fetch(`${AUTH_URL}/factors/${factorId}/challenge`, {
+      method: 'POST', headers: _authHeaders(session.access_token), body: JSON.stringify({})
+    });
+    if (!chRes.ok) return { ok: false, error: 'チャレンジ作成に失敗しました' };
+    const { id: challengeId } = await chRes.json();
+
+    const vRes = await fetch(`${AUTH_URL}/factors/${factorId}/verify`, {
+      method: 'POST',
+      headers: _authHeaders(session.access_token),
+      body: JSON.stringify({ challenge_id: challengeId, code })
+    });
+    if (!vRes.ok) return { ok: false, error: 'コードが正しくありません。もう一度お試しください。' };
+    _saveSession(await vRes.json(), true);
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: 'ネットワークエラー: ' + e.message };
+  }
+}
+
+/**
+ * 登録済みTOTPファクター一覧
+ */
+async function getEnrolledFactors() {
+  const session = _getSession();
+  if (!session?.access_token) return [];
+  try {
+    const res = await fetch(`${AUTH_URL}/factors`, {
+      headers: { 'apikey': ANON_KEY, 'Authorization': `Bearer ${session.access_token}` }
+    });
+    if (!res.ok) return [];
+    const factors = await res.json();
+    return Array.isArray(factors) ? factors.filter(f => f.factor_type === 'totp' && f.status === 'verified') : [];
+  } catch { return []; }
+}
+
+/**
+ * TOTP解除
+ */
+async function unenrollTotp(factorId) {
+  const session = _getSession();
+  if (!session?.access_token) return { ok: false };
+  try {
+    const res = await fetch(`${AUTH_URL}/factors/${factorId}`, {
+      method: 'DELETE',
+      headers: { 'apikey': ANON_KEY, 'Authorization': `Bearer ${session.access_token}` }
+    });
+    return { ok: res.ok };
+  } catch { return { ok: false }; }
+}
+
+/**
+ * 認証チェック（各ページのDOMContentLoaded前に呼ぶ）
+ */
+async function initAuth(allowedRoles) {
+  document.documentElement.style.visibility = 'hidden';
+  try {
+    let session = _getSession();
+    if (!session) { _redirectLogin(); return false; }
+    if (_isExpired(session)) {
+      session = await _refresh(session);
+      if (!session) { _forgetRemembered(); _clearSession(); _redirectLogin(); return false; }
+    }
+    const role = await _getRole(session.access_token);
+    if (!role || !allowedRoles.includes(role)) {
+      _showDenied(role);
+      document.documentElement.style.visibility = 'visible';
+      return false;
+    }
+    _injectUserInfo(session.email, role);
+    _injectModals();
+    document.documentElement.style.visibility = 'visible';
+    return true;
+  } catch (err) {
+    console.error('[auth.js] initAuth error:', err);
+    document.documentElement.style.visibility = 'visible';
+    return false;
+  }
+}
+
+/* ===================== 内部ヘルパー ===================== */
+
+function _redirectLogin() {
+  document.documentElement.style.visibility = 'visible';
+  window.location.href = 'login.html?redirect=' + encodeURIComponent(location.href);
+}
+
+function _showDenied(role) {
+  document.body.innerHTML = `
+    <div style="display:flex;align-items:center;justify-content:center;min-height:100vh;
+      background:#f5f8f4;font-family:'Noto Sans JP','Hiragino Kaku Gothic Pro',sans-serif;">
+      <div style="background:white;border-radius:18px;padding:44px 40px;text-align:center;
+        box-shadow:0 4px 24px rgba(77,122,94,0.13);max-width:400px;">
+        <div style="font-size:52px;margin-bottom:16px;">🔒</div>
+        <h2 style="color:#b5453a;font-size:18px;margin-bottom:10px;">アクセス権限がありません</h2>
+        <p style="color:#5c7066;font-size:13px;line-height:1.7;margin-bottom:28px;">
+          この画面は表示できません。<br>権限については管理者にお問い合わせください。
+        </p>
+        <div style="display:flex;gap:10px;justify-content:center;">
+          <a href="index.html" style="background:#4d7a5e;color:white;padding:10px 22px;
+            border-radius:9px;text-decoration:none;font-size:13px;font-weight:700;">🏠 トップへ</a>
+          <button onclick="signOut()" style="background:#eef7f1;color:#4d7a5e;border:1px solid #b4d4c0;
+            padding:10px 22px;border-radius:9px;font-size:13px;font-weight:700;cursor:pointer;">
+            ログアウト
+          </button>
+        </div>
+      </div>
+    </div>`;
+}
+
+function _injectUserInfo(email, role) {
+  const header = document.querySelector('header');
+  if (!header) return;
+
+  const name = sessionStorage.getItem('takao_name') || email;
+  const label = (function(){var p={};try{p=JSON.parse(sessionStorage.getItem('takao_permissions')||'{}')}catch(e){}if(p.title)return p.title;if(role==='super_admin')return '権限付与者';if(role==='admin')return 'システム管理者';if(role==='staff')return '事務員';if(role==='operator'){if(p.staff_edit&&p.export)return '情報取扱責任者';if(p.staff_edit)return '情報取扱者';return '操作担当者';}return role;})();
+  const badgeColor = role === 'super_admin' ? '#c0392b'
+    : role === 'admin'    ? '#9b7eb8'
+    : role === 'operator' ? '#2980b9'
+    : '#6b9e7e';
+  const badgeBg    = 'transparent';
+  const badgeBorder = 'transparent';
+
+  const menuId = '_takao_usermenu';
+  const html = `
+    <span style="display:inline-block;width:1px;height:18px;background:rgba(77,122,94,0.25);
+      margin:0 4px;vertical-align:middle;"></span>
+    <div style="position:relative;display:inline-block;">
+      <button id="_takao_menubtn" onclick="_toggleUserMenu()" style="background:rgba(77,122,94,0.10);
+        color:#2d4a38;border:1px solid rgba(77,122,94,0.45);padding:5px 12px;border-radius:9px;
+        font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap;
+        display:flex;align-items:center;gap:6px;">
+        <span style="background:${badgeColor};color:white;padding:2px 9px;border-radius:10px;font-size:11px;font-weight:700;letter-spacing:0.03em;">${label}</span>
+        ${name} ▾
+      </button>
+      <div id="${menuId}" style="display:none;position:absolute;right:0;top:calc(100% + 6px);
+        background:white;border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,0.15);
+        min-width:160px;z-index:9999;overflow:hidden;">
+        <button onclick="_closeUserMenu();showPasswordChangeModal();" style="${_menuItemStyle()}">
+          🔑 パスワード変更
+        </button>
+        <button onclick="_closeUserMenu();showTotpSetupModal();" style="${_menuItemStyle()}">
+          🛡️ 二段階認証設定
+        </button>
+        <hr style="margin:0;border:none;border-top:1px solid #eee;">
+        <button onclick="signOut()" style="${_menuItemStyle('danger')}">
+          ログアウト
+        </button>
+      </div>
+    </div>`;
+
+  const divs = header.querySelectorAll(':scope > div');
+  if (divs.length >= 2) {
+    const navDiv = divs[divs.length - 1];
+    navDiv.style.display = 'flex';
+    navDiv.style.alignItems = 'center';
+    navDiv.style.gap = '8px';
+    navDiv.insertAdjacentHTML('beforeend', html);
+  } else {
+    header.style.display = 'flex';
+    header.style.alignItems = 'center';
+    header.style.justifyContent = 'space-between';
+    header.style.flexWrap = 'wrap';
+    const div = document.createElement('div');
+    div.style.cssText = 'display:flex;align-items:center;gap:10px;flex-wrap:wrap;';
+    div.innerHTML = html;
+    header.appendChild(div);
+  }
+
+  // メニュー外クリックで閉じる
+  document.addEventListener('click', e => {
+    const btn = document.getElementById('_takao_menubtn');
+    const menu = document.getElementById(menuId);
+    if (btn && menu && !btn.contains(e.target) && !menu.contains(e.target)) {
+      menu.style.display = 'none';
+    }
+  });
+}
+
+function _menuItemStyle(type) {
+  const base = 'width:100%;text-align:left;padding:10px 16px;border:none;background:none;font-size:13px;cursor:pointer;font-family:inherit;display:block;';
+  if (type === 'danger') return base + 'color:#b5453a;';
+  return base + 'color:#2d3b35;';
+}
+
+function _toggleUserMenu() {
+  const menu = document.getElementById('_takao_usermenu');
+  if (menu) menu.style.display = menu.style.display === 'none' ? 'block' : 'none';
+}
+
+function _closeUserMenu() {
+  const menu = document.getElementById('_takao_usermenu');
+  if (menu) menu.style.display = 'none';
+}
+
+/* ===================== モーダル注入 ===================== */
+
+function _injectModals() {
+  if (document.getElementById('_takao_modals')) return;
+  const div = document.createElement('div');
+  div.id = '_takao_modals';
+  div.innerHTML = `
+  <style>
+    ._tm-overlay {
+      display:none;position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:10000;
+      align-items:center;justify-content:center;
+    }
+    ._tm-overlay.open { display:flex; }
+    ._tm-box {
+      background:white;border-radius:20px;padding:36px 32px;width:100%;max-width:420px;
+      box-shadow:0 8px 40px rgba(0,0,0,0.18);font-family:'Noto Sans JP','Hiragino Kaku Gothic Pro',sans-serif;
+      position:relative;
+    }
+    ._tm-title { font-size:17px;font-weight:700;color:#2d4a36;margin-bottom:6px; }
+    ._tm-sub { font-size:13px;color:#5c7066;margin-bottom:20px;line-height:1.6; }
+    ._tm-label { font-size:12px;font-weight:700;color:#4d7a5e;margin-bottom:5px;display:block; }
+    ._tm-input {
+      width:100%;padding:10px 14px;border:1.5px solid #c8d8cc;border-radius:9px;
+      font-size:14px;font-family:inherit;color:#2d4a36;background:#f9fbfa;outline:none;
+      margin-bottom:14px;
+    }
+    ._tm-input:focus { border-color:#4d7a5e;box-shadow:0 0 0 3px rgba(77,122,94,0.12); }
+    ._tm-btn {
+      width:100%;padding:12px;background:linear-gradient(135deg,#4d7a5e,#3d6a4e);color:white;
+      border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;
+    }
+    ._tm-btn:disabled { opacity:0.6;cursor:default; }
+    ._tm-btn-sub {
+      width:100%;padding:10px;background:#eef7f1;color:#4d7a5e;border:1px solid #b4d4c0;
+      border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;margin-top:8px;
+    }
+    ._tm-err { background:#fdf2f2;color:#b5453a;border:1px solid #eeaaa4;border-radius:8px;padding:9px 12px;font-size:13px;margin-bottom:12px;display:none; }
+    ._tm-ok  { background:#eef7f1;color:#2e7d52;border:1px solid #95d0aa;border-radius:8px;padding:9px 12px;font-size:13px;margin-bottom:12px;display:none; }
+    ._tm-close { position:absolute;top:14px;right:16px;background:none;border:none;font-size:20px;cursor:pointer;color:#aaa;line-height:1; }
+    ._tm-qr { text-align:center;margin:16px 0; }
+    ._tm-secret { background:#f5f8f4;border:1px solid #c8d8cc;border-radius:8px;padding:8px 12px;font-size:12px;color:#4d7a5e;word-break:break-all;text-align:center;margin-bottom:14px; }
+    ._tm-step { display:none; }
+    ._tm-step.active { display:block; }
+    ._tm-otp { letter-spacing:0.3em;font-size:22px;text-align:center; }
+  </style>
+
+  <!-- パスワード変更モーダル -->
+  <div id="_tm_pw" class="_tm-overlay" onclick="if(event.target===this)closePasswordChangeModal()">
+    <div class="_tm-box">
+      <button class="_tm-close" onclick="closePasswordChangeModal()">×</button>
+      <div class="_tm-title">🔑 パスワード変更</div>
+      <div class="_tm-sub">新しいパスワードを設定します（8文字以上）</div>
+      <div id="_tm_pw_err" class="_tm-err"></div>
+      <div id="_tm_pw_ok" class="_tm-ok">✅ パスワードを変更しました</div>
+      <label class="_tm-label">新しいパスワード</label>
+      <input id="_tm_pw_new" class="_tm-input" type="password" placeholder="新しいパスワード（8文字以上）">
+      <label class="_tm-label">確認（再入力）</label>
+      <input id="_tm_pw_conf" class="_tm-input" type="password" placeholder="もう一度入力">
+      <button id="_tm_pw_btn" class="_tm-btn" onclick="_doChangePassword()">変更する</button>
+      <button class="_tm-btn-sub" onclick="closePasswordChangeModal()">キャンセル</button>
+    </div>
+  </div>
+
+  <!-- 二段階認証設定モーダル -->
+  <div id="_tm_totp" class="_tm-overlay" onclick="if(event.target===this)closeTotpSetupModal()">
+    <div class="_tm-box">
+      <button class="_tm-close" onclick="closeTotpSetupModal()">×</button>
+      <div class="_tm-title">🛡️ 二段階認証設定</div>
+      <div id="_tm_totp_err" class="_tm-err"></div>
+      <div id="_tm_totp_ok" class="_tm-ok"></div>
+
+      <!-- ステップ0: 現在の状態 -->
+      <div id="_tm_totp_s0" class="_tm-step active">
+        <div class="_tm-sub" id="_tm_totp_status">状態を確認中...</div>
+        <button id="_tm_totp_start_btn" class="_tm-btn" onclick="_startTotpSetup()" style="display:none;">QRコードを表示して設定開始</button>
+        <button id="_tm_totp_disable_btn" class="_tm-btn-sub" onclick="_disableTotp()" style="display:none;background:#fdf2f2;color:#b5453a;border-color:#eeaaa4;">二段階認証を解除する</button>
+        <div id="_tm_totp_lock_note" style="display:none;font-size:12px;color:#888;background:#f5f8f4;border-radius:8px;padding:8px 12px;margin-top:8px;">🔒 組織のポリシーにより二段階認証の解除は制限されています。</div>
+        <button class="_tm-btn-sub" onclick="closeTotpSetupModal()" style="margin-top:8px;">閉じる</button>
+      </div>
+
+      <!-- ステップ1: QRコード表示 -->
+      <div id="_tm_totp_s1" class="_tm-step">
+        <div class="_tm-sub">① Google Authenticator または Microsoft Authenticator でQRコードを読み取ってください</div>
+        <div class="_tm-qr" id="_tm_qr_canvas"></div>
+        <div style="font-size:12px;color:#888;margin-bottom:6px;text-align:center;">QRコードが読めない場合はこのコードを手動入力</div>
+        <div class="_tm-secret" id="_tm_totp_secret"></div>
+        <button class="_tm-btn" onclick="_showTotpStep2()">次へ（コード入力）→</button>
+        <button class="_tm-btn-sub" onclick="_showTotpStep0()">キャンセル</button>
+      </div>
+
+      <!-- ステップ2: コード確認 -->
+      <div id="_tm_totp_s2" class="_tm-step">
+        <div class="_tm-sub">② アプリに表示されている6桁のコードを入力して設定を完了します</div>
+        <label class="_tm-label">6桁のコード</label>
+        <input id="_tm_totp_code" class="_tm-input _tm-otp" type="text" inputmode="numeric" maxlength="6" placeholder="000000">
+        <button id="_tm_totp_verify_btn" class="_tm-btn" onclick="_verifyTotpSetup()">設定を完了する</button>
+        <button class="_tm-btn-sub" onclick="_showTotpStep1()">← QRコードに戻る</button>
+      </div>
+    </div>
+  </div>`;
+  document.body.appendChild(div);
+}
+
+/* ===================== パスワード変更 ===================== */
+
+function showPasswordChangeModal() {
+  _injectModals();
+  document.getElementById('_tm_pw_new').value = '';
+  document.getElementById('_tm_pw_conf').value = '';
+  document.getElementById('_tm_pw_err').style.display = 'none';
+  document.getElementById('_tm_pw_ok').style.display = 'none';
+  document.getElementById('_tm_pw').classList.add('open');
+  setTimeout(() => document.getElementById('_tm_pw_new').focus(), 100);
+}
+
+function closePasswordChangeModal() {
+  document.getElementById('_tm_pw').classList.remove('open');
+}
+
+async function _doChangePassword() {
+  const np   = document.getElementById('_tm_pw_new').value;
+  const conf = document.getElementById('_tm_pw_conf').value;
+  const err  = document.getElementById('_tm_pw_err');
+  const ok   = document.getElementById('_tm_pw_ok');
+  const btn  = document.getElementById('_tm_pw_btn');
+  err.style.display = 'none';
+  ok.style.display = 'none';
+  if (np.length < 8) { err.textContent = 'パスワードは8文字以上で設定してください'; err.style.display = 'block'; return; }
+  if (np !== conf)   { err.textContent = 'パスワードが一致しません'; err.style.display = 'block'; return; }
+  btn.disabled = true; btn.textContent = '変更中…';
+  const result = await changePassword(np);
+  btn.disabled = false; btn.textContent = '変更する';
+  if (result.ok) {
+    ok.style.display = 'block';
+    document.getElementById('_tm_pw_new').value = '';
+    document.getElementById('_tm_pw_conf').value = '';
+    setTimeout(() => closePasswordChangeModal(), 2000);
+  } else {
+    err.textContent = result.error; err.style.display = 'block';
+  }
+}
+
+/* ===================== 二段階認証設定 ===================== */
+
+let _totpFactorId = null;
+
+async function showTotpSetupModal() {
+  _injectModals();
+  _showTotpStep0();
+  document.getElementById('_tm_totp_err').style.display = 'none';
+  document.getElementById('_tm_totp_ok').style.display = 'none';
+  document.getElementById('_tm_totp').classList.add('open');
+
+  const status = document.getElementById('_tm_totp_status');
+  const startBtn  = document.getElementById('_tm_totp_start_btn');
+  const disableBtn = document.getElementById('_tm_totp_disable_btn');
+  status.textContent = '状態を確認中...';
+  startBtn.style.display = 'none';
+  disableBtn.style.display = 'none';
+
+  const factors = await getEnrolledFactors();
+  const role = sessionStorage.getItem('takao_role');
+  const canDisable = !isMfaEnforced() || role === 'super_admin';
+  if (factors.length > 0) {
+    _totpFactorId = factors[0].id;
+    if (canDisable) {
+      status.textContent = '✅ 二段階認証は有効です。認証アプリが設定されています。';
+      disableBtn.style.display = 'block';
+    } else {
+      status.textContent = '✅ 二段階認証は有効です（組織の設定により解除できません）。';
+      disableBtn.style.display = 'none';
+      const lockNote = document.getElementById('_tm_totp_lock_note');
+      if (lockNote) lockNote.style.display = 'block';
+    }
+  } else {
+    status.textContent = '二段階認証は現在無効です。設定するとログイン時にアプリのコード入力が必要になります。';
+    startBtn.style.display = 'block';
+  }
+}
+
+function closeTotpSetupModal() {
+  document.getElementById('_tm_totp').classList.remove('open');
+}
+
+function _showTotpStep0() {
+  ['_tm_totp_s0','_tm_totp_s1','_tm_totp_s2'].forEach((id, i) => {
+    document.getElementById(id).classList.toggle('active', i === 0);
+  });
+}
+function _showTotpStep1() {
+  ['_tm_totp_s0','_tm_totp_s1','_tm_totp_s2'].forEach((id, i) => {
+    document.getElementById(id).classList.toggle('active', i === 1);
+  });
+}
+function _showTotpStep2() {
+  document.getElementById('_tm_totp_code').value = '';
+  ['_tm_totp_s0','_tm_totp_s1','_tm_totp_s2'].forEach((id, i) => {
+    document.getElementById(id).classList.toggle('active', i === 2);
+  });
+  setTimeout(() => document.getElementById('_tm_totp_code').focus(), 100);
+}
+
+async function _startTotpSetup() {
+  const startBtn = document.getElementById('_tm_totp_start_btn');
+  const err = document.getElementById('_tm_totp_err');
+  err.style.display = 'none';
+  startBtn.disabled = true; startBtn.textContent = 'QRコード生成中…';
+
+  const result = await enrollTotp();
+  startBtn.disabled = false; startBtn.textContent = 'QRコードを表示して設定開始';
+  if (!result.ok) { err.textContent = result.error; err.style.display = 'block'; return; }
+
+  _totpFactorId = result.factorId;
+  document.getElementById('_tm_totp_secret').textContent = result.secret || '';
+
+  // QRコード描画
+  const canvas = document.getElementById('_tm_qr_canvas');
+  canvas.innerHTML = '';
+  _loadQRLib(() => {
+    new QRCode(canvas, { text: result.totpUri, width: 200, height: 200,
+      colorDark: '#2d4a36', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+  });
+
+  _showTotpStep1();
+}
+
+async function _verifyTotpSetup() {
+  const code = document.getElementById('_tm_totp_code').value.replace(/\D/g, '');
+  const err  = document.getElementById('_tm_totp_err');
+  const ok   = document.getElementById('_tm_totp_ok');
+  const btn  = document.getElementById('_tm_totp_verify_btn');
+  err.style.display = 'none';
+  if (code.length !== 6) { err.textContent = '6桁のコードを入力してください'; err.style.display = 'block'; return; }
+  btn.disabled = true; btn.textContent = '確認中…';
+  const result = await verifyTotpEnrollment(_totpFactorId, code);
+  btn.disabled = false; btn.textContent = '設定を完了する';
+  if (result.ok) {
+    ok.textContent = '✅ 二段階認証の設定が完了しました！次回ログインからコード入力が必要になります。';
+    ok.style.display = 'block';
+    _showTotpStep0();
+    document.getElementById('_tm_totp_status').textContent = '✅ 二段階認証は有効です。認証アプリが設定されています。';
+    document.getElementById('_tm_totp_start_btn').style.display = 'none';
+    document.getElementById('_tm_totp_disable_btn').style.display = 'block';
+  } else {
+    err.textContent = result.error; err.style.display = 'block';
+  }
+}
+
+async function _disableTotp() {
+  const role = sessionStorage.getItem('takao_role');
+  if (isMfaEnforced() && role !== 'super_admin') {
+    alert('組織のポリシーにより二段階認証は解除できません。');
+    return;
+  }
+  if (!confirm('二段階認証を解除しますか？\nログイン時のコード入力が不要になります。')) return;
+  const result = await unenrollTotp(_totpFactorId);
+  const err = document.getElementById('_tm_totp_err');
+  const ok  = document.getElementById('_tm_totp_ok');
+  if (result.ok) {
+    ok.textContent = '二段階認証を解除しました。';
+    ok.style.display = 'block';
+    document.getElementById('_tm_totp_status').textContent = '二段階認証は現在無効です。';
+    document.getElementById('_tm_totp_start_btn').style.display = 'block';
+    document.getElementById('_tm_totp_disable_btn').style.display = 'none';
+  } else {
+    err.textContent = '解除に失敗しました。'; err.style.display = 'block';
+  }
+}
+
+function _loadQRLib(cb) {
+  if (window.QRCode) { cb(); return; }
+  const s = document.createElement('script');
+  s.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
+  s.onload = cb;
+  document.head.appendChild(s);
+}
+
+
+
+
+
+</script>
+<script>
+/* ===== 見本（2026-12-29 八重樫さん）=====
+   正本：業務管理システム_配置管理の設計。⚠️ 架空のデータだけ。配置の表（duties / duty_crew）は読まないし、書かない。
+   データベースに書くのは「ご意見」（mihon_opinion_save）だけ。 */
+(()=>{
+const D=[],W='日月火水木金土';for(let i=0;i<31;i++){const d=new Date(2027,0,21+i),h=d.getMonth()==1&&d.getDate()==11;D.push({l:(i==0||d.getDate()==1?(d.getMonth()+1)+'/':'')+d.getDate(),f:(d.getMonth()+1)+'月'+d.getDate()+'日（'+W[d.getDay()]+(h?'・祝':'')+'）',w:d.getDay(),off:d.getDay()%6==0||h,k:h||d.getDay()==0?'sun':d.getDay()==6?'sat':''})}
+const C=['桜台コース','みどり台コース','川口コース','若葉町コース','東山コース','大和田コース','青空学園 南コース','青空学園 北コース'];
+const N=['青木　春子','石川　正夫','上野　和代','遠藤　久美','大野　健一','加藤　陽子','木村　幸子','小山　敏夫','斉藤　直美','田村　京子','中田　明','長谷川　恵','松井　典子','森田　勇'];
+const S=['登校','下校'];let sd=7;const R=()=>(sd=(sd*16807)%2147483647)/2147483647;
+// 希望：1=○ 2=△ 3=× / 最後の1名は未提出
+const H=N.map((_,p)=>p==13?null:D.map(d=>S.map(()=>{const r=R();return d.off?(r<.1?1:0):r<.7?1:r<.88?2:3})));
+const A={};const key=(c,d,s)=>c+'|'+d+'|'+s;
+C.forEach((_,c)=>D.forEach((d,i)=>{if(!d.off)S.forEach((_,s)=>{if(c<5&&H[c][i][s]!=3)A[key(c,i,s)]=c})}));
+let T='c',sel=null,note='';
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');const sn=p=>N[p].split('　')[0];
+const wish=(p,i,s)=>H[p]?H[p][i][s]:9;
+const busy=(p,i,s,c)=>C.findIndex((_,x)=>x!=c&&A[key(x,i,s)]===p);
+const stat=()=>{let need=0,ok=0,ng=[];C.forEach((n,c)=>D.forEach((d,i)=>{if(!d.off)S.forEach((sg,s)=>{need++;const p=A[key(c,i,s)];if(p!=null){ok++;if(wish(p,i,s)==3)ng.push(d.f+' '+n+' '+sg+'：'+N[p]+'さんは×です')}})}));return{need,ok,ng}};
+const head=l=>'<thead><tr><th class="nm">'+l+'</th>'+D.map(d=>'<th class="'+d.k+'">'+d.l+'<br>'+W[d.w]+'</th>').join('')+'</tr></thead>';
+const gc=click=>'<table>'+head('コース')+'<tbody>'+C.map((n,c)=>'<tr><td class="nm">'+n+'</td>'+D.map((d,i)=>d.off?'<td class="'+d.k+'"></td>':'<td '+(click?'class="c" tabindex="0" role="button" data-c="'+c+'" data-i="'+i+'" aria-label="'+n+' '+d.f+'"':'style="text-align:left"')+'>'+S.map((sg,s)=>{const p=A[key(c,i,s)];return'<div><span class="s">'+sg[0]+'</span>'+(p==null?'<span class="none">未定</span>':'<span class="'+(wish(p,i,s)==3?'warn':'')+'">'+sn(p)+'</span>')+'</div>'}).join('')+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+const gp=()=>'<table>'+head('添乗員')+'<tbody>'+N.map((n,p)=>'<tr><td class="nm">'+n+(H[p]?'':'<br><span class="bad" style="font-size:11px">希望が未提出</span>')+'</td>'+D.map((d,i)=>'<td class="'+d.k+'">'+S.map((sg,s)=>{const c=C.findIndex((_,x)=>A[key(x,i,s)]===p),w=wish(p,i,s);return'<div>'+(c>=0?'<span class="'+(w==3?'warn':'')+'"><span class="s">'+sg[0]+'</span>'+C[c].replace('コース','').replace('青空学園 ','')+'</span>':'<span class="mut">'+(w==1?'○':w==2?'△':w==3?'<span class="bad">×</span>':'&nbsp;')+'</span>')+'</div>'}).join('')+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+function draw(){const w=document.querySelector('.wrap'),x=w?[w.scrollLeft,w.scrollTop]:0,t=stat();
+document.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-selected',b.dataset.t==T));
+const sum='<div class="panel np"><div class="row"><span>期間 <b>R9.1.21〜R9.2.20</b></span><span>必要 <span class="num">'+t.need+'</span></span><span>配置ずみ <span class="num">'+t.ok+'</span></span><span>未定 <span class="num '+(t.need-t.ok?'bad':'')+'">'+(t.need-t.ok)+'</span></span></div>'+(note?'<div role="status" style="margin-top:6px">'+note+'</div>':'')+(t.ng.length?'<div class="bad" style="margin-top:6px"><b>×の日に入っている配置が '+t.ng.length+'件あります</b><ul>'+t.ng.slice(0,5).map(x=>'<li>'+x+'</li>').join('')+'</ul></div>':'')+'</div>';
+let h;
+if(T=='c')h=sum+'<p class="mut np">マスを押すと、その日に出られる人が上に出ます。</p><div class="wrap">'+gc(1)+'</div>';
+else if(T=='p')h=sum+'<p class="mut np">コースが入っていない所は、本人の希望（○・△・×）が出ます。</p><div class="wrap">'+gp()+'</div>';
+else h='<div class="panel np"><div class="row"><button class="p" id="pr">この表を印刷・PDFにする</button><select id="k" aria-label="表の種類"><option value="c">コース別の月間予定表</option><option value="p">人別の月間予定表</option></select></div><p class="mut" style="margin:8px 0 0">画面で決めた配置が、そのまま表になります。打ち直しはありません。本番では、同じ配置から日ごとの勤務予定表とExcelも出せるようにします。</p></div><h2 style="font-size:16px;margin:0 0 8px" id="tt"></h2><div class="wrap" id="pv"></div>';
+v.innerHTML=h;const n=document.querySelector('.wrap');if(x&&n){n.scrollLeft=x[0];n.scrollTop=x[1]}
+if(T=='o'){const k=document.getElementById('k'),f=()=>{pv.innerHTML=k.value=='c'?gc(0):gp();tt.textContent=(k.value=='c'?'コース別':'人別')+'の月間予定表（R9.1.21〜R9.2.20）'};k.onchange=f;f();pr.onclick=()=>window.print()}}
+function open(c,i){sel={c,i,v:S.map((_,s)=>A[key(c,i,s)]??null),sc:'day'};box()}
+function box(){const{c,i}=sel;m.innerHTML='<div class="ov"><div class="box" role="dialog" aria-modal="true" aria-label="配置を決める"><b style="font-size:17px">'+D[i].f+'　'+C[c]+'</b><div class="two">'+S.map((sg,s)=>{
+const cnt=p=>D.filter((_,j)=>A[key(c,j,s)]===p).length;const b=(p,cl)=>{const o=busy(p,i,s,c);return'<button data-s="'+s+'" data-p="'+p+'" class="'+cl+'" aria-pressed="'+(sel.v[s]===p)+'"'+(o>=0?' disabled title="ほかのコースに入っています"':'')+'>'+N[p]+(o>=0?'（'+C[o].replace('コース','')+'に配置ずみ）':cnt(p)?'（このコース'+cnt(p)+'日）':'')+'</button>'};
+const g=(t,q,cl)=>{const l=N.map((_,p)=>p).filter(p=>q.includes(wish(p,i,s))).sort((a,b)=>(busy(a,i,s,c)>=0)-(busy(b,i,s,c)>=0)||cnt(b)-cnt(a));return l.length?'<div class="grp">'+t+'</div><div class="pick">'+l.map(p=>b(p,cl)).join('')+'</div>':''};
+return'<div><h3 style="margin:12px 0 0;font-size:15px">'+sg+'</h3>'+g('○ 出勤できる',[1],'')+g('△ 相談できる',[2],'t')+g('希望が未提出',[9],'t')+g('× 出勤できない',[3],'x')+'</div>'}).join('')+'</div>'
++(sel.v.some((p,s)=>p!=null&&wish(p,i,s)==3)?'<p class="warn" role="alert" style="padding:6px 10px">×の人を選んでいます。ご本人に確かめてから入れてください。</p>':'')
++'<div class="row" style="margin-top:16px"><label>反映先 <select id="sc"><option value="day">この日だけ</option><option value="dow">期間の同じ曜日すべて</option><option value="all">期間のすべての日</option></select></label><button id="cl">未定に戻す</button><span style="flex:1"></span><button id="ca">閉じる</button><button class="p" id="ok">反映する</button></div><p class="mut">まとめて入れるときは、本人が×の日と、ほかのコースに入っている日を飛ばして、あとで一覧にします。</p></div></div>';
+const q=document.getElementById('sc');q.value=sel.sc;q.onchange=()=>sel.sc=q.value;
+m.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const s=+b.dataset.s,p=+b.dataset.p;sel.v[s]=sel.v[s]===p?null:p;const y=m.querySelector('.box').scrollTop;box();m.querySelector('.box').scrollTop=y});
+cl.onclick=()=>{sel.v=[null,null];box()};ca.onclick=close;ok.onclick=apply}
+function close(){m.innerHTML='';sel=null}
+function apply(){const{c,i,v,sc}=sel,sk=[];let n=0;D.forEach((d,j)=>{if(d.off||(sc=='day'&&j!=i)||(sc=='dow'&&d.w!=D[i].w))return;S.forEach((sg,s)=>{const p=v[s];if(p==null){if(j==i)delete A[key(c,j,s)];return}
+if(j!=i){const o=busy(p,j,s,c);if(o>=0){sk.push(d.f+' '+sg+'：'+N[p]+'さんは'+C[o]+'に入っています');return}if(wish(p,j,s)==3){sk.push(d.f+' '+sg+'：'+N[p]+'さんは×です');return}}
+A[key(c,j,s)]=p;n++})});note=n+'便に反映しました。'+(sk.length?'<details><summary><b class="bad">飛ばした便が '+sk.length+'件あります</b></summary><ul>'+sk.map(x=>'<li>'+x+'</li>').join('')+'</ul></details>':'');close();draw()}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-t]');if(t){T=t.dataset.t;note='';draw();return}const c=e.target.closest('td.c');if(c)open(+c.dataset.c,+c.dataset.i);if(e.target.classList.contains('ov'))close()});
+document.addEventListener('keydown',e=>{if(e.key=='Escape'&&sel)close();if((e.key=='Enter'||e.key==' ')&&e.target.matches('td.c')){e.preventDefault();e.target.click()}});
+draw();
+})();
+
+/* ===== ご意見 ===== */
+function getH(){
+  const s = _getSession();
+  const tok = (s && s.access_token) || ANON_KEY;
+  return { 'apikey': ANON_KEY, 'Authorization': 'Bearer ' + tok, 'Content-Type': 'application/json', 'Prefer': 'return=representation' };
+}
+
+function escHtml(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+const $ = id => document.getElementById(id);
+const PG='haichi_mihon', KEY='haichi_mihon_iken';
+const STEPS=[['「未定」のマスを押して、○の人を1日分だけ入れる','コース別の表で、赤い「未定」のマスを押します。'],
+ ['「期間の同じ曜日すべて」で、まとめて入れる','人を選んでから、反映先を変えて「反映する」を押します。'],
+ ['「飛ばした便」の一覧を見る','まとめて入れたあと、上に出る赤い文字を押します。'],
+ ['「人別」に切り替えて、1人の1か月を見る','コースが入っていない日は、本人の希望（○・△・×）が出ます。'],
+ ['「表を出す」で、月間予定表を印刷の画面まで出す','コース別と人別を選べます。']];
+const RES=['すぐできた','迷った','できなかった'], ALL=['このまま使えそう','直せば使えそう','今のExcelのほうがよい'];
+const rad=(n,l)=>l.map(x=>`<label><input type="radio" name="${n}" value="${x}">${x}</label>`).join('');
+const val=n=>(document.querySelector(`input[name="${n}"]:checked`)||{}).value||'';
+const read=()=>({試したこと:STEPS.map((s,i)=>({内容:s[0],結果:val('s'+i)})),全体:val('all'),迷った所:$('t1').value.trim(),できないこと:$('t2').value.trim(),要望:$('t3').value.trim()});
+function keep(){ try{ localStorage.setItem(KEY,JSON.stringify(read())); }catch(e){} }
+function fill(d){ (d.試したこと||[]).forEach((s,i)=>{ const e=document.querySelector(`input[name="s${i}"][value="${s.結果}"]`); if(e) e.checked=true; });
+  const a=document.querySelector(`input[name="all"][value="${d.全体}"]`); if(a) a.checked=true; $('t1').value=d.迷った所||''; $('t2').value=d.できないこと||''; $('t3').value=d.要望||''; }
+function status(t,ok){ const e=$('status'); e.textContent=t; e.className=t?(ok?'ok':'err'):''; }
+async function rpc(n,b){ await ensureFreshToken(); const r=await fetch(`${REST_URL}/rpc/${n}`,{method:'POST',headers:getH(),body:JSON.stringify(b)}); const j=await r.json().catch(()=>null); if(!r.ok) throw new Error((j&&j.message)||('通信エラー '+r.status)); return j; }
+const LINES=a=>[...(a.試したこと||[]).filter(s=>s.結果).map(s=>[s.内容,s.結果]),['今のExcelの代わりになりそうか',a.全体],['迷った所、押しにくかった所',a.迷った所],['Excelではできて、この画面ではできないこと',a.できないこと],['こうしてほしいこと',a.要望]].filter(x=>x[1]);
+const at=s=>{const d=new Date(s);return (d.getMonth()+1)+'月'+d.getDate()+'日 '+d.getHours()+':'+String(d.getMinutes()).padStart(2,'0');};
+async function past(){ try{ const l=await rpc('mihon_opinion_list',{p_page:PG});
+  $('past').innerHTML=l.length?`<div class="q">送ったご意見（${l.length}件）</div>`+l.map(o=>`<div class="past"><b>${escHtml(o.name)}</b>　<span class="mut">${at(o.at)}</span>`+LINES(o.answers).map(x=>`<div>・${escHtml(x[0])}：<b style="white-space:pre-wrap;">${escHtml(x[1])}</b></div>`).join('')+'</div>').join(''):''; }
+  catch(e){ $('past').innerHTML='<p class="mut">これまでのご意見を読み込めませんでした。送ることはできます。</p>'; } }
+async function send(){
+  const a=read(); if(!LINES(a).length) return status('どれか1つは、選ぶか書くかしてください。',false);
+  $('send').disabled=true; status('送っています…',true); let r;
+  try{ r=await rpc('mihon_opinion_save',{p_page:PG,p_answers:a}); }
+  catch(e){ status('送れませんでした。書いた内容は残っています。'+e.message,false); $('send').disabled=false; return; }
+  let ok=false;
+  try{ const h='<div style="font-family:\'Yu Gothic\',Meiryo,sans-serif;font-size:15px;line-height:1.8;"><p>'+escHtml(r.name)+'さんから、「月間の配置を決める画面の見本」へのご意見が届きました。</p>'
+      +LINES(a).map(x=>'<p style="margin:8px 0;"><span style="color:#5f7067;">'+escHtml(x[0])+'</span><br>'+escHtml(x[1]).replace(/\n/g,'<br>')+'</p>').join('')+'<p><a href="https://yh-git320.github.io/-/haichi_mihon.html">見本とこれまでのご意見を見る</a></p></div>';
+    const m=await fetch(FN+'/send-email',{method:'POST',headers:getH(),body:JSON.stringify({to:r.to,subject:'【ご意見】月間の配置の見本（'+r.name+'さん）',html:h})}); const j=await m.json().catch(()=>({})); ok=m.ok&&j.ok; }catch(e){}
+  try{ localStorage.removeItem(KEY); }catch(e){}
+  document.querySelectorAll('#iken input').forEach(e=>e.checked=false); ['t1','t2','t3'].forEach(i=>$(i).value='');
+  $('send').disabled=false; status(ok?'送りました。ありがとうございます。':'ご意見は保存しました。お知らせのメールだけ送れなかったため、八重樫さんに一声かけてください。',ok); past();
+}
+const FN='https://wxdyqkyqtizhtkwtpvru.supabase.co/functions/v1';
+document.addEventListener('DOMContentLoaded', async () => {
+  $('steps').innerHTML=STEPS.map((s,i)=>`<li><b>${i+1}　${s[0]}</b><div class="do">${s[1]}</div><div class="opt" role="radiogroup" aria-label="${s[0]}">${rad('s'+i,RES)}</div></li>`).join(''); $('all').innerHTML=rad('all',ALL);
+  try{ const d=JSON.parse(localStorage.getItem(KEY)||'null'); if(d) fill(d); }catch(e){}
+  $('iken').addEventListener('input',keep); $('iken').addEventListener('change',keep); $('send').onclick=send;
+  if (!await initAuth(['super_admin','admin','operator','staff'])) return;
+  setInterval(() => { refreshSession(); }, 45 * 60 * 1000);
+  past();
+});
+</script>
+</body>
+</html>
