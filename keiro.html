@@ -75,6 +75,12 @@ button.link{border:none;background:none;color:#8a9a90;padding:4px 6px;}
     <select id="staffSelect"><option value="">— 選択してください —</option></select>
   </div>
 
+  <!-- 日報で本人が直した行程と切符代（2026-12-29 八重樫さん）。自動では登録しない -->
+  <details class="panel" id="rcPanel">
+    <summary style="cursor:pointer;font-weight:700;color:var(--g2);">日報で直された経路の確認 <span id="rcCount"></span></summary>
+    <div id="rcArea" style="margin-top:10px;"><p class="muted">読み込んでいます…</p></div>
+  </details>
+
   <!-- 集合時刻の決まり（2026-12-29 八重樫さん）。コース×場所ごと。人ごとには持たない -->
   <details class="panel" id="mrPanel">
     <summary style="cursor:pointer;font-weight:700;color:var(--g2);">集合時刻の決まり（◯分前に集合）</summary>
@@ -2108,6 +2114,52 @@ async function goElsewhere(url, label){
   location.href = url;
 }
 
+/* ===== 日報で直された経路の確認（2026-12-29）=====
+   本人が日報で直した区間・運賃を、事務が「いつもの経路として登録」か「この日だけにする」に分ける。
+   ⚠️ 書き換えは nippo_route_decide だけ。前の内容は nippo_route_changes.prev_slot に残る。 */
+let RC = [], _rcBusy = false;
+const rcYen = a => (a||[]).reduce((t,s)=>t+(Number(s['運賃'])||0),0);
+function rcSegs(a, other){
+  if(!(a||[]).length) return '<span class="muted">登録がありません</span>';
+  return a.map((s,i)=>{ const o=(other||[])[i]||{}; const df=k=>other && String(s[k]??'')!==String(o[k]??'');
+    const w=(k,t)=>df(k)?`<b style="background:#fff2cc;">${t}</b>`:t;
+    return `<div>${w('手段',escHtml(s['手段']))} ${w('乗車',escHtml(s['乗車']))} → ${w('下車',escHtml(s['下車']))}　${w('運賃',(Number(s['運賃'])||0)+'円')}</div>`; }).join('')
+    + `<div class="muted">合計 ${rcYen(a)}円</div>`;
+}
+function rcDate(s){ const m=String(s||'').match(/^(\d+)-(\d+)-(\d+)/); return m ? (+m[2])+'月'+(+m[3])+'日' : ''; }
+async function rcLoad(msg, ng){
+  const el=document.getElementById('rcArea'), ct=document.getElementById('rcCount');
+  try{
+    const r=await fetch(`${REST_URL}/rpc/nippo_route_list`,{method:'POST',headers:getH(),body:'{}'});
+    if(!r.ok){ const e=await r.json().catch(()=>({})); throw new Error(e.message||String(r.status)); }
+    RC=await r.json();
+  }catch(e){ ct.textContent='（読めませんでした）'; el.innerHTML='<p style="color:#a5382c;">読み込めませんでした。'+escHtml(e.message)+'</p>'; return; }
+  const w=RC.filter(x=>x.status==='確認待ち'), dn=RC.filter(x=>x.status!=='確認待ち');
+  ct.textContent = w.length ? `（確認待ち ${w.length}件）` : '（確認待ちはありません）'; ct.style.color = w.length ? '#a5382c' : '#6b7d72';
+  let h = `<p class="muted" style="line-height:1.7;">添乗員が日報で直した行程と運賃です。運賃は切符（現金）の金額にそろえます。<br><b>いつもの経路として登録</b>すると、これから発行する日報にこの金額が入ります。すでに発行した日報は変わりません。</p>`;
+  h += `<div id="rcMsg" role="status" style="font-weight:700;color:${ng?'#a5382c':'#2f7d32'};">${escHtml(msg||'')}</div>`;
+  h += w.map(x=>`<div style="border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:10px;">
+    <div><b>${escHtml(x.staff_name)}</b>　${escHtml(x.course||'コース不明')}　${escHtml(x.leg)}便・${escHtml(x.dir)}　<span class="muted">${rcDate(x.work_date)}の日報</span></div>
+    <div class="row" style="align-items:flex-start;gap:28px;margin:8px 0;"><div><div class="muted">いまの登録</div>${rcSegs(x.before_seg)}</div><div><div class="muted">日報で直した内容（黄色が違う所）</div>${rcSegs(x.after_seg,x.before_seg)}</div></div>
+    <div class="row"><button class="primary" onclick="rcDecide(${x.id},true)"${x.course_id?'':' disabled'}>いつもの経路として登録</button><button onclick="rcDecide(${x.id},false)">この日だけにする</button></div></div>`).join('');
+  if(dn.length) h += `<details style="margin-top:12px;"><summary class="muted" style="cursor:pointer;">30日以内に確認したもの（${dn.length}件）</summary>`
+    + dn.map(x=>`<div style="padding:6px 0;border-bottom:1px solid var(--line);font-size:13px;"><b>${escHtml(x.staff_name)}</b>　${escHtml(x.course||'')}　${escHtml(x.leg)}便・${escHtml(x.dir)}　${rcDate(x.work_date)}　${rcYen(x.before_seg)}円 → ${rcYen(x.after_seg)}円　<b>${escHtml(x.status)}</b></div>`).join('') + '</details>';
+  el.innerHTML=h;
+}
+async function rcDecide(id, reg){
+  const x=RC.find(r=>r.id===id); if(!x || _rcBusy) return;
+  if(reg && !confirm(`${x.staff_name}さんの「${x.leg}便・${x.dir}」を、いつもの経路として登録します。\n\n${rcYen(x.before_seg)}円 → ${rcYen(x.after_seg)}円\n\n前の内容は控えに残ります。よろしいですか？`)) return;
+  _rcBusy=true; document.querySelectorAll('#rcArea button').forEach(b=>b.disabled=true);
+  let m, ng=false;
+  try{
+    const r=await fetch(`${REST_URL}/rpc/nippo_route_decide`,{method:'POST',headers:getH(),body:JSON.stringify({p_id:id,p_register:reg,p_seen:x.before_seg,p_after:x.after_seg})});
+    if(!r.ok){ const e=await r.json().catch(()=>({})); throw new Error(e.message||String(r.status)); }
+    const n=await r.json();
+    m = reg ? `${x.staff_name}さんの経路を登録しました。${n>1?`同じ直しの日報 ${n}件をまとめて片づけました。`:''}${String(model.staffId)===String(x.staff_id)?'下の欄でこの方を開いているため、選び直してから直してください。':''}` : `${x.staff_name}さんの直しを、この日だけにしました。`;
+  }catch(e){ m='処理できませんでした。'+e.message; ng=true; }
+  _rcBusy=false; await rcLoad(m, ng);
+}
+
 /* ===== 集合時刻の決まり（2026-12-29）=====
    正本：業務管理システム_添乗員の出勤指示時刻と版管理
    ⚠️ コース×場所ごと。場所は名前でなく places.id でつなぐ。
@@ -2248,6 +2300,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   setInterval(() => { refreshSession(); }, 45 * 60 * 1000);  // 開いている間、定期的にトークンを更新して期限切れを防ぐ
   document.getElementById('staffSelect').addEventListener('change', onStaffChange);
   try {
+    rcLoad();   // 待たない
     await loadStaff();
     await loadCourses();
     await loadCourseLocations();

@@ -60,6 +60,7 @@
   .route-disp.edit{background:#fff;}
   .rbtn{margin-top:10px;font-family:inherit;font-size:15px;font-weight:700;background:#fff;border:2px solid var(--brand);color:var(--brand-dark);border-radius:10px;padding:8px 14px;cursor:pointer;}
   .rbtn.done{background:var(--brand);color:#fff;border-color:var(--brand);}
+  .farenote{background:#fff8e8;border:1px solid #ecd3a0;border-radius:8px;padding:8px 11px;margin-top:10px;font-size:15px;line-height:1.6;}
   .rbtnrow{display:flex;gap:10px;margin-top:4px;flex-wrap:wrap;}
   .rbtnrow .rbtn{margin-top:0;}
   .seg-edit{border:1px solid #cfe3d6;border-radius:10px;padding:10px;margin-bottom:8px;background:#f7fbf8;}
@@ -249,11 +250,21 @@ function slotOf(key){
   if(!Array.isArray(routes[ld.leg][ld.dir]['区間'])) routes[ld.leg][ld.dir]['区間']=[];
   return routes[ld.leg][ld.dir];
 }
+function sendRoutes(){
+  const out={};
+  ['登校_出勤経路','登校_帰宅経路','下校_出勤経路','下校_帰宅経路'].forEach(k=>{
+    if(!QMAP[k].when(answers)) return;
+    const ld=routeLegDir(k); (out[ld.leg]=out[ld.leg]||{})[ld.dir]={'区間':slotOf(k)['区間']};
+  });
+  return out;
+}
 function syncRoute(key){
   const segs=slotOf(key)['区間'];
   answers[key]=segs.map(s=>`${s['手段']||''} ${s['乗車']||''}→${s['下車']||''}`).filter(x=>x.trim()!=='→'&&x.trim()!=='').join(' / ');
   answers[key.replace('経路','交通費')]=String(segs.reduce((a,s)=>a+(Number(s['運賃'])||0),0));
 }
+// 交通費は切符（現金）の金額。登録ずみの運賃は本人に確かめてもらう（2026-12-29 八重樫さん）
+const FARE_NOTE='<div class="farenote">運賃は<b>切符（現金）の金額</b>です。ICカードの金額になっているなど、切符代と違うときは「修正する」から直してください。</div>';
 function routeBlockHtml(key){
   const segs=slotOf(key)['区間'];
   const total=segs.reduce((a,s)=>a+(Number(s['運賃'])||0),0);
@@ -264,6 +275,7 @@ function routeBlockHtml(key){
     return `<div class="route-disp">
       <div class="rt">行程（確認してください）${segs.length?`<span style="float:right;color:#5c7066;">合計 ¥${total}</span>`:''}</div>
       ${body}
+      ${segs.length?FARE_NOTE:''}
       <button type="button" class="rbtn" data-edit="${key}">${segs.length?'修正する':'入力する'}</button>
     </div>`;
   }
@@ -280,6 +292,7 @@ function routeBlockHtml(key){
   </div>`).join('');
   return `<div class="route-disp edit">
     ${rows||'<div style="color:#8a9a92;font-size:14px;margin-bottom:8px;">「区間を追加」で足してください。</div>'}
+    <div class="farenote">運賃には<b>切符（現金）の金額</b>を入れてください。「乗換案内で調べる」を押すと、切符の金額が出ます。</div>
     <div class="rbtnrow"><button type="button" class="rbtn" data-addseg="${key}">＋ 区間を追加</button><button type="button" class="rbtn done" data-done="${key}">修正を終える</button></div>
   </div>`;
 }
@@ -431,6 +444,8 @@ nextBtn.addEventListener('click', async ()=>{
     nextBtn.disabled=true; nextBtn.textContent='送信中…';
     document.getElementById('sendErr').classList.remove('show');
     const rec={}; RECORD_KEYS.forEach(k=>{ rec[k]=(QMAP[k].when(answers)?(answers[k]||''):''); });
+    // 直した行程は区間のまま送る。事務が確かめて「いつもの経路」に登録できる（2026-12-29）
+    rec['_routes']=sendRoutes();
     rec['送信日時']=new Date().toLocaleString('ja-JP');
     try{
       const res=await fetch(`${SUPABASE_URL}/rest/v1/rpc/nippo_submit`,{method:'POST',
@@ -484,6 +499,8 @@ function startForm(){ buildPages(); pageIdx=0; mode='form'; renderPage(); window
     if(info.previous && typeof info.previous==='object'){
       Object.entries(info.previous).forEach(([k,v])=>{ if(v!==null && v!==undefined && String(v)!=='') answers[k]=String(v); });
     }
+    // 一度送った日報を開き直したときは、直した行程も戻す
+    (info.previous_routes||[]).forEach(r=>{ if(!routes[r.leg]) routes[r.leg]={}; routes[r.leg][r.dir]=Object.assign({},routes[r.leg][r.dir],{'区間':r.seg}); });
     startForm();
   }catch(e){ console.error(e); showTokenError('通信エラー','ネットワークの状態を確認して、もう一度リンクを開いてください。'); }
 })();
