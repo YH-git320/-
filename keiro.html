@@ -40,6 +40,14 @@ button.link{border:none;background:none;color:#8a9a90;padding:4px 6px;}
 .muted{color:#9bb0a3;font-size:12px;}
 #status{font-size:13px;padding:9px 12px;border-radius:8px;margin-bottom:12px;display:none;}
 #status.ok{display:block;background:#eef7ef;color:#2f7d32;border:1px solid #bfe3c0;}
+#mrArea table{width:100%;border-collapse:collapse;font-size:14px;}
+#mrArea th{text-align:left;font-size:12px;color:#6b7d72;padding:6px;border-bottom:1px solid var(--line);}
+#mrArea td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle;}
+#mrArea input[type=number]{width:72px;}#mrArea input[type=time],#mrArea input[type=date]{width:auto;}
+#mrArea select{width:auto;}
+.mrWait{display:inline-block;background:#fff4d6;color:#7a5a00;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700;}
+.mrOk{display:inline-block;background:#eef7ef;color:#2f7d32;border-radius:6px;padding:2px 8px;font-size:12px;}
+@media(max-width:640px){#mrArea thead{display:none;}#mrArea tr{display:block;border-bottom:1px solid var(--line);padding:8px 0;}#mrArea td{display:block;border:0;padding:3px 0;}}
 #status.err{display:block;background:#fdeceb;color:#b5453a;border:1px solid #f3c3bf;}
 </style>
 </head>
@@ -66,6 +74,15 @@ button.link{border:none;background:none;color:#8a9a90;padding:4px 6px;}
     <label class="fld" for="staffSelect">① 添乗員をえらぶ</label>
     <select id="staffSelect"><option value="">— 選択してください —</option></select>
   </div>
+
+  <!-- 集合時刻の決まり（2026-12-29 八重樫さん）。コース×場所ごと。人ごとには持たない -->
+  <details class="panel" id="mrPanel">
+    <summary style="cursor:pointer;font-weight:700;color:var(--g2);">集合時刻の決まり（◯分前に集合）</summary>
+    <p class="sub" style="margin:10px 0;">コースと場所ごとに1回登録します。添乗員ごとの登録はいりません。</p>
+    <label class="fld" for="mrCourse">コースをえらぶ</label>
+    <select id="mrCourse" onchange="mrPick(this.value)"><option value="">— 選択してください —</option></select>
+    <div id="mrArea" style="margin-top:12px;"></div>
+  </details>
 
   <div id="sortBar" class="panel" style="display:none;">
     <label class="fld" for="sortSelect">コースの並び順（表示だけが変わります。登録した内容は変わりません）</label>
@@ -2091,6 +2108,140 @@ async function goElsewhere(url, label){
   location.href = url;
 }
 
+/* ===== 集合時刻の決まり（2026-12-29）=====
+   正本：業務管理システム_添乗員の出勤指示時刻と版管理
+   ⚠️ コース×場所ごと。場所は名前でなく places.id でつなぐ。
+   ⚠️ 書き換えは meeting_rules_save だけ。適用開始日ごとに行を足し、前の決まりは残す。 */
+let MR = null, _mrDirty = false;
+const mrMin = t => { const m = /^(\d{1,2}):(\d{2})/.exec(t || ''); return m ? +m[1]*60 + +m[2] : null; };
+const mrHm = n => n == null ? '' : Math.floor(n/60) + ':' + String(n%60).padStart(2,'0');
+function mrFillCourses(){
+  document.getElementById('mrCourse').innerHTML = '<option value="">— 選択してください —</option>'
+    + COURSES.map(c => `<option value="${c.id}">${escHtml(c.school_name)} ／ ${escHtml(c.course_name)}</option>`).join('');
+}
+async function mrGet(path){
+  const r = await fetch(`${REST_URL}/${path}`, { headers: getH() });
+  if (!r.ok) throw new Error('読み取れませんでした（' + r.status + '）');
+  return r.json();
+}
+async function mrPick(id){
+  const area = document.getElementById('mrArea');
+  if (_mrDirty && MR && String(MR.id) !== String(id) && !confirm('集合時刻に、保存していない変更があります。\n\n【OK】　　　保存せずにほかのコースへ\n【キャンセル】このコースに残ります')){
+    document.getElementById('mrCourse').value = MR.id; return; }
+  _mrDirty = false; MR = null;
+  if (!id){ area.innerHTML = ''; return; }
+  area.innerHTML = '<p class="muted">読み込み中です。</p>';
+  try{
+    const [rules, pts, co] = await Promise.all([
+      mrGet('meeting_rules?select=*&course_id=eq.' + id + '&order=effective_from.desc'),
+      mrGet('course_transfer_points?select=place_id,phase,bus_time,time_lead&kind=eq.' + encodeURIComponent('乗車') + '&active=not.is.false&course_id=eq.' + id),
+      mrGet('courses?select=toukou_shukko&id=eq.' + id) ]);
+    if (document.getElementById('mrCourse').value !== String(id)) return;
+    MR = { id, rules, pts, co: co[0] || {} };
+    mrDraw();
+  }catch(e){ area.innerHTML = '<p style="color:#b5453a;">' + escHtml(e.message) + '。コースを選び直してください。</p>'; }
+}
+function mrRows(){
+  const rows = [];
+  ['登校','下校'].forEach(ph => {
+    rows.push({ ph, kind:'車庫', pid:null, name:'車庫', base: ph==='登校' ? mrMin(MR.co.toukou_shukko) : null, what:'出庫' });
+    const seen = {};
+    MR.pts.filter(p => p.phase === ph + '前' && p.place_id).forEach(p => {
+      const v = ph==='登校' ? mrMin(p.bus_time) : null, o = seen[p.place_id];
+      if (o){ if (o.base !== v){ o.base = null; o.multi = true; } return; }
+      const pl = Object.values(PLACES).find(x => String(x.id) === String(p.place_id));
+      rows.push(seen[p.place_id] = { ph, kind:'乗車地点', pid:p.place_id, name: pl ? pl.name : '（名前の登録なし）', base:v, lead: ph==='下校' ? p.time_lead : null, what:'バスが着く時刻' });
+    });
+    rows.push({ ph, kind:'学校', pid:null, name:'学校', base:null, what: ph==='登校' ? '' : '下校①の発車' });
+  });
+  const today = todayISO();
+  rows.forEach(w => {
+    const own = MR.rules.filter(x => x.phase===w.ph && x.place_kind===w.kind && String(x.place_id||'')===String(w.pid||''));
+    w.now = own.find(x => x.effective_from <= today) || null;
+    w.next = own.filter(x => x.effective_from > today).pop() || null;
+    w.cur = w.next || w.now;
+  });
+  return rows;
+}
+function mrCalc(w, mode, val){
+  if (val === '' || val == null) return '';
+  if (mode === 'lead' && !(/^\d+$/.test(val) && +val <= 240)) return '';
+  if (mode === 'time') return val.replace(/^0/,'') + ' に集合';
+  if (w.base != null) return mrHm(w.base) + ' の ' + val + '分前 → <b>' + mrHm(w.base - val) + '</b>';
+  if (w.multi) return 'バスの時刻が複数あるため、便ごとに計算します';
+  if (w.kind === '乗車地点' && w.ph === '下校' && w.lead != null) return '下校①の発車の <b>' + (w.lead + +val) + '分前</b>';
+  if (w.kind === '乗車地点') return '<span class="mrWait">バスの時刻が未登録</span>';
+  return w.what + 'の ' + val + '分前';
+}
+function mrDraw(){
+  MR.view = mrRows();
+  const c = courseOf(MR.id);
+  const d = new Date(); d.setDate(d.getDate()+1);
+  const tmr = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+  const can = permHas('w_commute');
+  const from0 = MR.view.reduce((m,w) => w.next && w.next.effective_from > m ? w.next.effective_from : m, tmr);
+  let h = '';
+  ['登校','下校'].forEach(ph => {
+    h += `<h3 class="prefHead">${ph}便</h3><table><thead><tr><th>場所</th><th>決まり</th><th>集合時刻</th><th>状態</th></tr></thead><tbody>`;
+    MR.view.forEach((w,i) => { if (w.ph !== ph) return;
+      const r = w.cur, mode = (r && r.fixed_time) || (!r && w.kind==='学校' && ph==='登校') ? 'time' : 'lead';
+      w.mode = mode; w.val = !r ? '' : mode==='time' ? (r.fixed_time||'') : (r.lead_min==null ? '' : String(r.lead_min)); w.was = w.mode + '|' + w.val;
+      h += `<tr><td><b>${escHtml(w.name)}</b></td><td><span class="row" id="mrIn${i}">${mrInput(i, can)}</span></td><td id="mrC${i}">${mrCalc(w,w.mode,w.val)}</td><td>${mrState(w)}</td></tr>`; });
+    h += '</tbody></table>';
+  });
+  const wait = MR.view.filter(w => w.cur && !w.cur.confirmed_at).length;
+  h += can ? `<div class="row" style="margin-top:14px;"><label for="mrFrom">適用開始日</label><input type="date" id="mrFrom" value="${from0}">
+      <button class="primary" onclick="mrSave()">この内容で保存する</button></div>
+    <p class="muted" style="margin:8px 0 0;color:#6b7d72;">${wait ? '「確認待ち」は、勤務予定表から読み取った値です。正しければ、そのまま保存すると確認済みになります。<br>' : ''}変えたところと確認待ちのところだけを保存します。前の決まりは残ります。</p>`
+    : '<p class="muted">見るだけの権限です。</p>';
+  h += '<div id="mrMsg" role="status" style="margin-top:8px;font-weight:600;"></div>';
+  document.getElementById('mrArea').innerHTML = `<div class="courseTitle">${escHtml(c.school_name||'')} ／ ${escHtml(c.course_name||'')}</div>` + h;
+}
+function mrInput(i, can){
+  const w = MR.view[i], dis = can ? '' : ' disabled', nm = escAttr(w.ph + '便 ' + w.name);
+  const sel = `<select aria-label="${nm}の決め方" onchange="mrMode(${i},this.value)"${dis}>`
+    + `<option value="lead"${w.mode==='lead'?' selected':''}${w.what?'':' disabled'}>${w.what || '◯'}の◯分前</option><option value="time"${w.mode==='time'?' selected':''}>時刻を指定</option></select>`;
+  return sel + (w.mode==='time'
+    ? `<input type="time" aria-label="${nm}の集合時刻" value="${escAttr(w.val)}" oninput="mrSet(${i},this.value)"${dis}>`
+    : `<input type="number" min="0" max="240" inputmode="numeric" aria-label="${nm}の分数" value="${escAttr(w.val)}" oninput="mrSet(${i},this.value)"${dis}> 分前`);
+}
+function mrState(w){
+  const r = w.cur; if (!r || (r.lead_min==null && !r.fixed_time)) return '<span class="muted">未登録</span>';
+  const f = w.next ? `<br><span class="muted">${escHtml(r.effective_from)} から</span>` : '';
+  return (r.confirmed_at ? '<span class="mrOk">確認済み</span>' : `<span class="mrWait">確認待ち</span><br><span class="muted">${escHtml(r.note||'')}</span>`) + f;
+}
+function mrMode(i, m){ const w = MR.view[i]; w.mode = m; w.val = ''; _mrDirty = true; document.getElementById('mrIn'+i).innerHTML = mrInput(i, true); document.getElementById('mrC'+i).innerHTML = ''; }
+function mrSet(i, v){ const w = MR.view[i]; w.val = v; _mrDirty = true; document.getElementById('mrC'+i).innerHTML = mrCalc(w, w.mode, v); }
+async function mrSave(){
+  const msg = (t, ok) => { const e = document.getElementById('mrMsg'); if (e){ e.textContent = t; e.style.color = ok ? '#2f7d32' : '#b5453a'; } };
+  const from = document.getElementById('mrFrom').value;
+  if (!from) return msg('適用開始日を入れてください。');
+  const rows = [];
+  for (const w of MR.view){
+    if (w.mode==='lead' && w.val!=='' && !(/^\d+$/.test(w.val) && +w.val<=240)) return msg(w.ph + '便「' + w.name + '」は、0から240までの数字で入れてください。');
+    const changed = w.mode + '|' + w.val !== w.was, wait = w.cur && !w.cur.confirmed_at && w.val !== '';
+    if (!changed && !wait) continue;
+    /* 先の日付の決まりより前に入れると、その日にもとへ戻ってしまう */
+    if (changed && w.next && w.next.effective_from > from) return msg(w.ph + '便「' + w.name + '」には、' + w.next.effective_from + ' からの決まりがあります。適用開始日を、その日以降にしてください。');
+    /* 確認だけの行は、もとの適用開始日のまま確認済みにする */
+    rows.push({ from: changed ? from : w.cur.effective_from, phase:w.ph, place_kind:w.kind, place_id:w.pid, lead_min: w.mode==='lead' && w.val!=='' ? +w.val : null, fixed_time: w.mode==='time' && w.val ? w.val.slice(0,5) : null });
+  }
+  if (!rows.length) return msg('変えたところはありません。', true);
+  const past = rows.some(r => r.from === from) && from < todayISO();
+  if (past && !confirm(from + ' は今日より前です。\n\nこの日にさかのぼって決まりを変えます。よろしいですか。')) return;
+  msg('保存しています。', true);
+  try{
+    const by = {}; rows.forEach(r => { const f = r.from; delete r.from; (by[f] = by[f] || []).push(r); });
+    for (const f of Object.keys(by)){
+      const res = await fetch(`${REST_URL}/rpc/meeting_rules_save`, { method:'POST', headers:getH(), body: JSON.stringify({ p_course:+MR.id, p_from:f, p_rows:by[f] }) });
+      if (!res.ok){ const e = await res.json().catch(()=>({})); throw new Error(e.message || String(res.status)); }
+    }
+    _mrDirty = false; await mrPick(MR.id); 
+    const e = document.getElementById('mrMsg'); if (e){ e.textContent = '保存しました（' + rows.length + '件）。'; e.style.color = '#2f7d32'; }
+  }catch(e){ msg('保存できませんでした。入力は残っています。' + e.message); }
+}
+window.addEventListener('beforeunload', e => { if (_mrDirty){ e.preventDefault(); e.returnValue = ''; } });
+
 document.addEventListener('DOMContentLoaded', async () => {
   const ok = await initAuth(['super_admin','admin','operator','staff']);
   if (!ok) return;
@@ -2101,6 +2252,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     await loadCourses();
     await loadCourseLocations();
     await loadPlaces();
+    mrFillCourses();
     await loadCourseGarages();   // ⚠️ PLACES を使うので loadPlaces のあと
     await loadParkings();
     await loadStaffAddr();
